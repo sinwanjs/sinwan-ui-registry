@@ -167,6 +167,8 @@ Releases are manual for now.
 
 The `version` in `public/r/index.json` must equal the tag without the leading `v`. Push `main` first: CLIs read `versions.json` from `main`, then the matching tag. Never move a released tag; release a new version instead.
 
+A sinwan-ui release does not need a registry tag with its own number: its release workflow runs `bun run check:registry`, which requires `versions.json` to offer a registry version that CLI installs (tag pushed, `index.json` accepting it). Release a registry version a new CLI needs before tagging that CLI.
+
 ## License
 
 MIT
