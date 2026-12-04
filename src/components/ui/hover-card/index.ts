@@ -1,3 +1,4 @@
+/** Agent docs: llms.hover-card.txt (next to this file). */
 export { HoverCard, HoverCardContent, HoverCardTrigger } from "./hover-card";
 export {
   useHoverCard,

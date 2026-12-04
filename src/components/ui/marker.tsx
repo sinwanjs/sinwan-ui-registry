@@ -1,3 +1,4 @@
+/** Agent docs: llms.marker.txt (next to this file). */
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { Slot } from "sinwan-ui-core/slot";
@@ -26,18 +27,25 @@ function Marker({
   VariantProps<typeof markerVariants> & {
     asChild?: boolean;
   }) {
-  const shared = {
-    "data-slot": "marker",
-    "data-variant": variant,
-    class: cn(markerVariants({ variant, className })),
-    ...props,
-  };
-
   if (asChild) {
-    return <Slot {...shared} />;
+    return (
+      <Slot
+        data-slot="marker"
+        data-variant={variant}
+        class={cn(markerVariants({ variant, className }))}
+        {...props}
+      />
+    );
   }
 
-  return <div {...shared} />;
+  return (
+    <div
+      data-slot="marker"
+      data-variant={variant}
+      class={cn(markerVariants({ variant, className }))}
+      {...props}
+    />
+  );
 }
 
 function MarkerIcon({

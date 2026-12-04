@@ -1,3 +1,4 @@
+/** Agent docs: llms.data-table.txt (next to this file). */
 import { cc, type SinwanNode } from "sinwan/component";
 import type { RowData } from "@tanstack/table-core";
 
@@ -12,7 +13,7 @@ const DataTableSelectAllHost = cc<{ table: DataTableInstance }>(({ table }) => {
   const selectAll = useDataTableSelectAll(table);
   return (
     <Checkbox
-      aria-label="Select all"
+      aria-label={selectAll.labels().selectAll}
       checked={selectAll.checked.value}
       indeterminate={selectAll.indeterminate.value}
       onCheckedChange={selectAll.toggle}
@@ -24,7 +25,7 @@ const DataTableSelectRowHost = cc<{ row: DataTableRow }>(({ row }) => {
   const selectRow = useDataTableSelectRow(row);
   return (
     <Checkbox
-      aria-label="Select row"
+      aria-label={selectRow.labels().selectRow}
       checked={selectRow.checked.value}
       onCheckedChange={selectRow.toggle}
     />

@@ -1,3 +1,4 @@
+/** Agent docs: llms.data-table.txt (next to this file). */
 import { cc, type SinwanNode } from "sinwan/component";
 import {
   ChevronLeft,
@@ -23,8 +24,10 @@ import {
 } from "./useDataTable";
 
 const DataTablePaginationHost = cc<DataTablePaginationHostProps>(
-  ({ table, pageSizes, maxPageSize, class: className }) => {
-    const pagination = useDataTablePagination(table, pageSizes, maxPageSize);
+  (props) => {
+    const { table, pageSizes, maxPageSize } = props;
+    const pagination = useDataTablePagination(table, pageSizes, maxPageSize, () => props.labels);
+    const labels = pagination.labels;
     const { revision } = pagination;
 
     return (
@@ -32,7 +35,7 @@ const DataTablePaginationHost = cc<DataTablePaginationHostProps>(
         data-slot="data-table-pagination"
         class={cn(
           "flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between",
-          className,
+          props.class,
         )}
       >
         <div
@@ -45,11 +48,11 @@ const DataTablePaginationHost = cc<DataTablePaginationHostProps>(
             <div class="flex flex-wrap items-center gap-4 lg:gap-6">
               <div class="flex items-center gap-2">
                 <Label class="text-sm font-medium whitespace-nowrap">
-                  Rows per page
+                  {labels().rowsPerPage}
                 </Label>
                 <NativeSelect
                   data-slot="data-table-page-size"
-                  aria-label="Rows per page"
+                  aria-label={labels().rowsPerPage}
                   size="sm"
                   value={pagination.pageSize.value}
                   onchange={pagination.onPageSizeChange}
@@ -60,7 +63,9 @@ const DataTablePaginationHost = cc<DataTablePaginationHostProps>(
                     </NativeSelectOption>
                   ))}
                   {maxPageSize !== undefined ? (
-                    <NativeSelectOption value={CUSTOM_PAGE_SIZE}>Custom…</NativeSelectOption>
+                    <NativeSelectOption value={CUSTOM_PAGE_SIZE}>
+                      {labels().customPageSize}
+                    </NativeSelectOption>
                   ) : null}
                 </NativeSelect>
                 {pagination.showCustomSize.value ? (
@@ -70,7 +75,7 @@ const DataTablePaginationHost = cc<DataTablePaginationHostProps>(
                     inputMode="numeric"
                     min="1"
                     max={String(maxPageSize)}
-                    aria-label={`Rows per page, 1 to ${maxPageSize}`}
+                    aria-label={labels().customPageSizeInput(maxPageSize ?? 0)}
                     class="h-8 w-20"
                     value={String(table.store.get().pagination.pageSize)}
                     onchange={pagination.onCustomSizeCommit}
@@ -91,7 +96,7 @@ const DataTablePaginationHost = cc<DataTablePaginationHostProps>(
                   variant="outline"
                   size="icon-sm"
                   data-slot="data-table-first-page"
-                  aria-label="Go to first page"
+                  aria-label={labels().firstPage}
                   disabled={!pagination.canPreviousPage.value}
                   onclick={pagination.firstPage}
                 >
@@ -101,7 +106,7 @@ const DataTablePaginationHost = cc<DataTablePaginationHostProps>(
                   variant="outline"
                   size="icon-sm"
                   data-slot="data-table-previous-page"
-                  aria-label="Go to previous page"
+                  aria-label={labels().previousPage}
                   disabled={!pagination.canPreviousPage.value}
                   onclick={pagination.previousPage}
                 >
@@ -111,7 +116,7 @@ const DataTablePaginationHost = cc<DataTablePaginationHostProps>(
                   variant="outline"
                   size="icon-sm"
                   data-slot="data-table-next-page"
-                  aria-label="Go to next page"
+                  aria-label={labels().nextPage}
                   disabled={!pagination.canNextPage.value}
                   onclick={pagination.nextPage}
                 >
@@ -121,7 +126,7 @@ const DataTablePaginationHost = cc<DataTablePaginationHostProps>(
                   variant="outline"
                   size="icon-sm"
                   data-slot="data-table-last-page"
-                  aria-label="Go to last page"
+                  aria-label={labels().lastPage}
                   disabled={!pagination.canNextPage.value}
                   onclick={pagination.lastPage}
                 >
@@ -144,6 +149,7 @@ export function DataTablePagination<TData extends RowData>(
       pageSizes={props.pageSizes ?? DEFAULT_DATA_TABLE_PAGE_SIZES}
       maxPageSize={props.maxPageSize}
       class={props.class}
+      labels={props.labels}
     />
   );
 }

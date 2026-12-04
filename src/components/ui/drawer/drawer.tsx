@@ -1,4 +1,5 @@
-import { cc, getRawProps, type SinwanNode } from "sinwan/component";
+/** Agent docs: llms.drawer.txt (next to this file). */
+import { cc, getRawProps, inject, provide, type InjectionKey, type SinwanNode } from "sinwan/component";
 
 import { cn } from "../../../lib/utils";
 import {
@@ -21,16 +22,20 @@ type DrawerProps = {
   direction?: DrawerDirection;
 };
 
-function Drawer(props: DrawerProps) {
-  const { children, direction = "bottom", ...rest } = getRawProps(props);
+/** The Drawer's `direction`, read by DrawerContent (portaled outside the root's DOM). */
+const DrawerDirectionKey: InjectionKey<() => DrawerDirection> = Symbol("sinwan-ui.drawer-direction");
+
+const Drawer = cc(function Drawer(props: DrawerProps) {
+  const { children: _children, direction: _direction, ...rest } = getRawProps(props);
+  provide(DrawerDirectionKey, () => props.direction ?? "bottom");
   return (
     <DialogRoot {...rest}>
-      <div data-drawer-direction={direction} class="contents">
-        {children}
+      <div data-drawer-direction={props.direction ?? "bottom"} class="contents">
+        {props.children}
       </div>
     </DialogRoot>
   );
-}
+});
 
 type DrawerTriggerProps = {
   children?: SinwanNode;
@@ -127,21 +132,25 @@ type DrawerContentProps = {
 function DrawerContent({
   class: className,
   children,
-  direction = "bottom",
+  direction: ownDirection,
   showHandle = true,
 }: DrawerContentProps) {
+  // Its own `direction` wins, else the Drawer's. The handle keeps the
+  // direction it mounted with (its drag axis).
+  const drawerDirection = inject(DrawerDirectionKey, () => "bottom");
+  const direction = (): DrawerDirection => ownDirection ?? drawerDirection();
   return (
     <>
       <DrawerOverlay />
       <DialogContentPrimitive
         data-slot="drawer-content"
-        data-vaul-drawer-direction={direction}
+        data-vaul-drawer-direction={direction()}
         class={cn(
           "group/drawer-content fixed z-50 flex h-auto flex-col overflow-hidden rounded-xl bg-popover text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/10 duration-200 data-[vaul-drawer-direction=bottom]:inset-x-4 data-[vaul-drawer-direction=bottom]:bottom-4 data-[vaul-drawer-direction=bottom]:mt-24 data-[vaul-drawer-direction=bottom]:max-h-[80vh] data-[vaul-drawer-direction=left]:inset-y-4 data-[vaul-drawer-direction=left]:left-4 data-[vaul-drawer-direction=left]:w-3/4 data-[vaul-drawer-direction=right]:inset-y-4 data-[vaul-drawer-direction=right]:right-4 data-[vaul-drawer-direction=right]:w-3/4 data-[vaul-drawer-direction=top]:inset-x-4 data-[vaul-drawer-direction=top]:top-4 data-[vaul-drawer-direction=top]:mb-24 data-[vaul-drawer-direction=top]:max-h-[80vh] data-[vaul-drawer-direction=left]:sm:max-w-sm data-[vaul-drawer-direction=right]:sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-[vaul-drawer-direction=bottom]:data-open:slide-in-from-bottom-10 data-[vaul-drawer-direction=left]:data-open:slide-in-from-left-10 data-[vaul-drawer-direction=right]:data-open:slide-in-from-right-10 data-[vaul-drawer-direction=top]:data-open:slide-in-from-top-10 data-closed:animate-out data-closed:fade-out-0 data-closed:!fill-mode-forwards data-[vaul-drawer-direction=bottom]:data-closed:slide-out-to-bottom-10 data-[vaul-drawer-direction=left]:data-closed:slide-out-to-left-10 data-[vaul-drawer-direction=right]:data-closed:slide-out-to-right-10 data-[vaul-drawer-direction=top]:data-closed:slide-out-to-top-10",
           className,
         )}
       >
-        {showHandle ? <DrawerHandle direction={direction} /> : null}
+        {showHandle ? <DrawerHandle direction={direction()} /> : null}
         {children}
       </DialogContentPrimitive>
     </>

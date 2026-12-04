@@ -1,3 +1,4 @@
+/** Agent docs: llms.aspect-ratio.txt (next to this file). */
 type AspectRatioProps = JSX.IntrinsicElements["div"] & {
   ratio?: number;
 };

@@ -1,0 +1,166 @@
+# sinwan-ui-registry — combobox
+
+> Source: src/components/ui/combobox/ (index.ts, combobox.tsx, useCombobox.ts) · Import: @/components/ui/combobox · Item: combobox (`sinwan-ui add combobox`)
+
+## Purpose
+
+A searchable picker: a text input (or a button, or a chips row for several values) that filters a list of options in a popover as you type. For a short fixed list use select; for a command palette use command.
+
+## API
+
+- `Combobox(props: ComboboxProps)` — `{ value?, defaultValue?, onValueChange?, open?, defaultOpen?, onOpenChange?, multiple?, values?, defaultValues?, onValuesChange?, children }`. Passing `value` / `values` (or `open`) makes it controlled. `multiple`: `values` / `defaultValues` / `onValuesChange(values)` hold the picked list. Built on sinwan-ui-core's `PopoverRoot`.
+- `ComboboxInput({ placeholder?, disabled?, id?, name?, aria-label?, aria-labelledby?, aria-describedby?, aria-invalid?, showTrigger? = true, showClear? = false, oninput?, class?, children })` — an input-group with `role="combobox"`, `aria-autocomplete="list"`, `aria-expanded`, `aria-controls` and `aria-activedescendant`: typing filters and opens the list (the first match is highlighted); focus opens it; ArrowDown / ArrowUp highlight options (opening on the selected one), Enter picks the highlighted one; emptying the input clears the value and keeps the list open. Shows the query while typing, otherwise the selected item's text (also for a preset or controlled `value`).
+- `ComboboxTrigger({ class?, children })` — a `role="combobox"` button that toggles the list (put a `ComboboxValue` inside), with the same keys; `ComboboxValue({ placeholder?, class? })` — the selected item's text (multiple: the texts joined with ", "), else the value, else `placeholder`.
+- `ComboboxClear({ disabled?, class? })` — clears the value and closes (rendered by `showClear`).
+- `ComboboxContent({ side? = "bottom", sideOffset? = 6, align? = "start", class?, children })` — the popover panel; `ComboboxList` — `role="listbox"` with an `id` (`data-empty` when nothing matches, `aria-multiselectable` for `multiple`); `ComboboxEmpty({ children? = "No results." })` — shown when no item matches.
+- `ComboboxItem(props: ComboboxItemProps)` — `{ value, disabled?, class?, children }`, `role="option"` `<button>` with an `id`, `aria-selected` and `data-highlighted`; matched on its text and its `value`, hidden while it does not match the query. A click (or Enter while highlighted) picks it (single: closes; multiple: toggles, clears the query and stays open); hovering highlights it.
+- `ComboboxGroup` (`role="group"`), `ComboboxLabel`, `ComboboxSeparator`, `ComboboxCollection` (plain wrapper).
+- Multiple: `ComboboxChips({ class?, children })` — the anchor row; `ComboboxChip({ value?, showRemove? = true, children })` — a chip whose × removes `value`; `ComboboxChipsInput({ placeholder?, oninput? })` — the query input inside the row (combobox ARIA and keys as above; Backspace in an empty query removes the last value).
+- Hooks for custom parts:
+  - `useComboboxRoot(props)` → `ComboboxRootReturn` (`combobox`, `onPopoverOpenChange`); `useCombobox()` → `ComboboxContext` (`open`, `setOpen`, `value`, `setValue`, `clearValue`, `label`, `labelFor`, `registerLabel`, `query`, `setQuery`, `filtering`, `matchCount`, `multiple`, `values`, `setValues`, `listId`, `listEl`, `highlighted`, `moveHighlight`, `requestHighlight`, `pickHighlighted`, …).
+  - `useComboboxTrigger()` → `ComboboxTriggerReturn` (`setAnchor`, `toggle`, `onKeyDown`, `open`, `listId`, `activeId`); `useComboboxInput(oninput?)` → `ComboboxInputReturn` (the trigger's fields + `display`, `onInput`, `onFocus`); `useComboboxPopoverAnchor()` → anchor ref.
+  - `useComboboxItem(props)` → `ComboboxItemReturn` (`selected`, `matches`, `highlighted`, `id`, `select`, `highlight`, `setItemEl`); `useComboboxChip(value)` → remove handler; `useComboboxChipsInput(oninput?)` → input handler; `useComboboxAnchor()` → an element signal.
+
+## How it works
+
+The root holds the value, the query and (for `multiple`) a `values` list. Each item registers its text (from its children, then its rendered element) as the label for its `value`, so the input shows "Morocco" for `value="ma"` before any pick, and computes whether it matches the query — a case-insensitive substring test on its text and its `value` — so `ComboboxEmpty` knows when nothing matches. While the list is closed, `ComboboxContent` renders its items into a detached element, so labels are known before the first open. The highlight is the root's `highlighted` (value + option id); the input points `aria-activedescendant` at it, so focus never leaves the input.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList } from "@/components/ui/combobox";
+import { For } from "sinwan/control-flow";
+import { mount } from "sinwan/renderer";
+import { nextTick, signal } from "sinwan/reactivity";
+
+const countries = [{ code: "fr", name: "France" }, { code: "ma", name: "Morocco" }, { code: "es", name: "Spain" }];
+const country = signal("fr");
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <Combobox value={country.value} onValueChange={(next) => (country.value = next)}>
+    <ComboboxInput aria-label="Country" placeholder="Country" showClear />
+    <ComboboxContent>
+      <ComboboxList>
+        <For each={countries}>{(c: { code: string; name: string }) => <ComboboxItem value={c.code}>{c.name}</ComboboxItem>}</For>
+      </ComboboxList>
+      <ComboboxEmpty>No country.</ComboboxEmpty>
+    </ComboboxContent>
+  </Combobox>
+), root);
+await nextTick();
+const input = root.querySelector("input")!;
+console.log(input.value, input.getAttribute("role")); // France combobox
+
+input.focus();
+input.value = "mor";
+input.dispatchEvent(new Event("input", { bubbles: true }));
+await nextTick();
+const options = () => [...document.querySelectorAll<HTMLElement>("[role=option]")];
+console.log(JSON.stringify(options().map((el) => el.textContent))); // ["Morocco"]
+
+options()[0]!.click();
+await new Promise((resolve) => setTimeout(resolve, 250));
+console.log(country.value, input.value, document.querySelector("[role=listbox]")); // ma Morocco null
+
+country.value = "es"; // from outside: the input follows
+await nextTick();
+console.log(input.value); // Spain
+
+input.value = "xyz";
+input.dispatchEvent(new Event("input", { bubbles: true }));
+await nextTick();
+console.log(document.querySelector("[data-slot=combobox-empty]")?.textContent); // No country.
+```
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+// Multiple: a controlled list of values, chips for each.
+import { Combobox, ComboboxChip, ComboboxChips, ComboboxChipsInput, ComboboxContent, ComboboxItem, ComboboxList } from "@/components/ui/combobox";
+import { For } from "sinwan/control-flow";
+import { mount } from "sinwan/renderer";
+import { nextTick, signal } from "sinwan/reactivity";
+
+const tags = signal<string[]>([]);
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <Combobox multiple values={tags.value} onValuesChange={(next) => (tags.value = next)}>
+    <ComboboxChips>
+      <For each={tags.value}>{(tag: string) => <ComboboxChip value={tag}>{tag}</ComboboxChip>}</For>
+      <ComboboxChipsInput placeholder="Add tag" />
+    </ComboboxChips>
+    <ComboboxContent>
+      <ComboboxList>
+        <ComboboxItem value="urgent">urgent</ComboboxItem>
+        <ComboboxItem value="vip">vip</ComboboxItem>
+      </ComboboxList>
+    </ComboboxContent>
+  </Combobox>
+), root);
+await nextTick();
+const query = root.querySelector<HTMLInputElement>("[data-slot=combobox-chip-input]")!;
+query.dispatchEvent(new Event("input", { bubbles: true }));
+await nextTick();
+const pick = (text: string) => [...document.querySelectorAll<HTMLElement>("[role=option]")].find((el) => el.textContent?.includes(text))!.click();
+pick("urgent");
+pick("vip");
+await nextTick();
+console.log(JSON.stringify(tags.value), root.querySelectorAll("[data-slot=combobox-chip]").length); // ["urgent","vip"] 2
+
+root.querySelector<HTMLElement>("[data-slot=combobox-chip-remove]")!.click();
+await nextTick();
+console.log(JSON.stringify(tags.value)); // ["vip"]
+```
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+// Keyboard: the highlight moves with the arrows, Enter picks it; focus stays in the input.
+import { Combobox, ComboboxContent, ComboboxInput, ComboboxItem, ComboboxList } from "@/components/ui/combobox";
+import { mount } from "sinwan/renderer";
+import { signal } from "sinwan/reactivity";
+
+const city = signal("");
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <Combobox value={city.value} onValueChange={(next) => (city.value = next)}>
+    <ComboboxInput aria-label="City" />
+    <ComboboxContent>
+      <ComboboxList>
+        <ComboboxItem value="cas">Casablanca</ComboboxItem>
+        <ComboboxItem value="rab">Rabat</ComboboxItem>
+        <ComboboxItem value="tan">Tangier</ComboboxItem>
+      </ComboboxList>
+    </ComboboxContent>
+  </Combobox>
+), root);
+const input = root.querySelector("input")!;
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const key = (name: string) => input.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
+const highlighted = () => document.getElementById(input.getAttribute("aria-activedescendant") ?? "")?.textContent;
+input.focus();
+key("ArrowDown"); // opens; the first option is highlighted once the list is in the page
+await wait(50);
+console.log(highlighted(), input.getAttribute("aria-expanded")); // Casablanca true
+key("ArrowDown");
+await wait(0);
+console.log(highlighted(), document.activeElement === input); // Rabat true
+key("Enter");
+await wait(250);
+console.log(city.value, input.value); // rab Rabat
+```
+
+## Pitfalls
+
+- Name the input: `aria-label`, or `id` + a `<Label for>`.
+- An item's label is its text: children that are components are read from the rendered element once it mounts (plain text and elements are known at once).
+- `multiple` uses `values` / `onValuesChange`; `value` / `onValueChange` are the single-value pair.
+- Copies added before 2026-12-03: items matched only their `value` (the workaround was value = visible text — ids work now), the input showed the raw value until a pick and kept the previously picked text when `value` changed from outside, Arrow keys / Enter did nothing and the input had no combobox ARIA, `id` or `aria-label`, and `multiple` had no `values` / `onValuesChange` (the list was read through `useCombobox().values`, which still works).
+- Items are hidden with `Show` while they do not match, so their DOM is rebuilt when the query changes; keep item content light.
+- **Your copy**: this file lives in your app after `sinwan-ui add combobox`; edit it freely. To take a registry update, run `sinwan-ui diff combobox` and apply what you want (`sinwan-ui add combobox --overwrite` replaces your edits).
+
+## Related
+
+- llms.select.txt, llms.command.txt, llms.input-group.txt, llms.popover.txt, node_modules/sinwan-ui-core/agents/llms.overlay.txt

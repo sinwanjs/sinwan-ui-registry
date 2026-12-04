@@ -1,0 +1,48 @@
+# sinwan-ui-registry — native-select
+
+> Source: src/components/ui/native-select.tsx · Import: @/components/ui/native-select · Item: native-select (`sinwan-ui add native-select`)
+
+## Purpose
+
+A styled native `<select>` with a chevron: the platform picker (best on phones, works without JavaScript, submits with forms). Use `Select` (llms.select.txt) for a custom-styled list.
+
+## API
+
+- `NativeSelect(props: NativeSelectProps)` — `<select>` props (without `size`) + `{ size?: "default" | "sm" }`. Renders a wrapper `<div data-slot="native-select-wrapper" data-size>` (gets `class`), the `<select data-slot="native-select">` (gets every other prop) and a chevron icon.
+- `NativeSelectOption` (`<option>`), `NativeSelectOptGroup` (`<optgroup>`) — colored with the system `Canvas` colors so the popup is readable in dark mode.
+
+## How it works
+
+Styled native elements; the chevron is decorative (`aria-hidden`).
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { mount } from "sinwan/renderer";
+import { signal } from "sinwan/reactivity";
+
+const currency = signal("MAD");
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <NativeSelect name="currency" size="sm" class="w-40" value={currency.value} onchange={(event) => (currency.value = (event.target as HTMLSelectElement).value)}>
+    <NativeSelectOption value="MAD">Dirham</NativeSelectOption>
+    <NativeSelectOption value="EUR">Euro</NativeSelectOption>
+  </NativeSelect>
+), root);
+const select = root.querySelector("select")!;
+select.value = "EUR";
+select.dispatchEvent(new Event("change", { bubbles: true }));
+console.log(select.name, currency.value, root.querySelector("[data-slot=native-select-wrapper]")?.className.includes("w-40")); // currency EUR true
+```
+
+## Pitfalls
+
+- `class` styles the wrapper (width, margins); every other prop, including `id` for a `Label`, goes on the `<select>`.
+- **Your copy**: this file lives in your app after `sinwan-ui add native-select`; edit it freely. To take a registry update, run `sinwan-ui diff native-select` and apply what you want (`sinwan-ui add native-select --overwrite` replaces your edits).
+
+## Related
+
+- llms.select.txt — custom list, llms.field.txt

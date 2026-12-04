@@ -1,0 +1,62 @@
+# sinwan-ui-registry — button
+
+> Source: src/components/ui/button.tsx · Import: @/components/ui/button · Item: button (`sinwan-ui add button`)
+
+## Purpose
+
+The button of the design system: variants (primary, outline, secondary, ghost, destructive, link, gradient, inverse), sizes (including square icon sizes), a loading state with a spinner, and `asChild` to style a link (or any element) as a button.
+
+## API
+
+- `Button(props: ButtonProps)` — `ButtonProps` = `<button>` props + `{ variant?, size?, asChild?, isLoading?, disabled?, children? }`:
+  - `variant`: `"default" | "outline" | "secondary" | "ghost" | "destructive" | "link" | "gradient" | "inverse"` (default `"default"`);
+  - `size`: `"default" | "xs" | "sm" | "lg" | "icon" | "icon-xs" | "icon-sm" | "icon-lg"` (default `"default"`);
+  - `isLoading`: shows `Spinner` before the children, disables the button and sets `aria-busy`;
+  - `disabled`: sets `disabled` and `aria-disabled`; clicks are swallowed;
+  - `asChild`: renders the only child (e.g. `<a href>`) with the button's classes and handlers instead of a `<button>` (sinwan-ui-core `Slot`); it gets `aria-disabled` instead of `disabled`.
+- `buttonVariants({ variant?, size?, className? })` — the class string (cva), to style other elements as buttons.
+- Rendered: `data-slot="button"`, `data-variant`, `data-size`. Icons inside get `size-4` unless they have a `size-*` class; `data-icon="inline-start|inline-end"` on an icon tightens the padding on that side.
+
+## How it works
+
+A `cc` component (props read live). `onclick` runs only when the button is neither disabled nor loading; for `asChild` the click is also `preventDefault()`ed, since a focused link still activates on Enter.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Button, buttonVariants } from "@/components/ui/button";
+import { mount } from "sinwan/renderer";
+import { nextTick, signal } from "sinwan/reactivity";
+
+const saving = signal(false);
+let saves = 0;
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <div>
+    <Button variant="outline" size="sm" isLoading={saving.value} onclick={() => { saves++; saving.value = true; }}>Save</Button>
+    <Button asChild variant="link"><a href="/docs">Docs</a></Button>
+  </div>
+), root);
+const save = root.querySelector("button")!;
+save.click();
+await nextTick();
+save.click(); // ignored while loading
+console.log(saves, save.disabled, save.getAttribute("aria-busy"), save.querySelector("[data-slot=spinner]") !== null); // 1 true true true
+const link = root.querySelector("a")!;
+console.log(link.dataset.slot, link.dataset.variant, link.className.includes("underline-offset-4")); // button link true
+console.log(buttonVariants({ variant: "ghost", size: "icon" }).includes("size-8")); // true
+```
+
+## Pitfalls
+
+- No default `type`: inside a `<form>` a `Button` submits it. Pass `type="button"` for buttons that do something else.
+- Icon-only buttons (`size="icon"`) need an `aria-label`.
+- `isLoading` with `asChild` sets `aria-busy`/`aria-disabled` but shows no spinner (the child is rendered as is).
+- **Your copy**: this file lives in your app after `sinwan-ui add button`; edit it freely. To take a registry update, run `sinwan-ui diff button` and apply what you want (`sinwan-ui add button --overwrite` replaces your edits).
+
+## Related
+
+- llms.button-group.txt, llms.spinner.txt, llms.icons.txt
+- node_modules/sinwan-ui-core/agents/llms.slot.txt — `asChild`

@@ -1,0 +1,60 @@
+# sinwan-ui-registry — dialog
+
+> Source: src/components/ui/dialog.tsx · Import: @/components/ui/dialog · Item: dialog (`sinwan-ui add dialog`)
+
+## Purpose
+
+A modal window: an overlay, a centered panel with a close button, a title and description that name it, focus moved in and returned on close, Escape and overlay click to close, page scroll locked.
+
+## API
+
+- `Dialog({ open?, defaultOpen?, onOpenChange?, children })` — the state (sinwan-ui-core `DialogRoot`, modal).
+- `DialogTrigger({ class?, asChild?, children })`, `DialogClose({ class?, asChild?, children })`.
+- `DialogContent({ class?, showCloseButton? = true, children })` — the overlay (`DialogOverlay`) plus the portaled panel; the top-end "×" button is `showCloseButton`.
+- `DialogHeader`, `DialogFooter({ showCloseButton? = false })` (adds an outline "Close" button), `DialogTitle`, `DialogDescription` — the title and description name the dialog (`aria-labelledby`/`aria-describedby`).
+- `DialogOverlay({ class? })`, `DialogPortal({ children })` — the parts, for custom layouts.
+
+## How it works
+
+Styled wrappers over sinwan-ui-core `overlay` (node_modules/sinwan-ui-core/agents/llms.overlay.txt): focus trap, stacked Escape, modal scroll lock and `aria-hidden` on the rest of the page.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { mount } from "sinwan/renderer";
+import { nextTick, signal } from "sinwan/reactivity";
+
+const open = signal(false);
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <Dialog open={open.value} onOpenChange={(v) => (open.value = v)}>
+    <DialogTrigger asChild><Button>Edit profile</Button></DialogTrigger>
+    <DialogContent>
+      <DialogHeader><DialogTitle>Edit profile</DialogTitle><DialogDescription>Changes save on close.</DialogDescription></DialogHeader>
+      <DialogFooter showCloseButton />
+    </DialogContent>
+  </Dialog>
+), root);
+root.querySelector("button")!.click();
+await nextTick();
+const dialog = document.querySelector("[role=dialog]")!;
+console.log(open.value, document.getElementById(dialog.getAttribute("aria-labelledby")!)?.textContent); // true Edit profile
+document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+await nextTick();
+console.log(open.value); // false
+```
+
+## Pitfalls
+
+- Always render a `DialogTitle` (visually hidden with `class="sr-only"` if needed): it is the dialog's accessible name.
+- `DialogTrigger` (with or without `asChild`) sets `aria-haspopup="dialog"` and `aria-expanded`; with `asChild` your element keeps its own `data-slot`. Before sinwan-ui-core 2.0.0 it set neither.
+- `Dialog` is always modal here (`DialogProps` has no `modal`); use `Sheet` or `Popover` for non-blocking panels.
+- **Your copy**: this file lives in your app after `sinwan-ui add dialog`; edit it freely. To take a registry update, run `sinwan-ui diff dialog` and apply what you want (`sinwan-ui add dialog --overwrite` replaces your edits).
+
+## Related
+
+- llms.alert-dialog.txt, llms.sheet.txt, llms.drawer.txt, node_modules/sinwan-ui-core/agents/llms.overlay.txt

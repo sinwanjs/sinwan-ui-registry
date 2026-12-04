@@ -1,4 +1,5 @@
-import { getRawProps, type SinwanNode } from "sinwan/component";
+/** Agent docs: llms.accordion.txt (next to this file). */
+import { cc, getRawProps, type SinwanNode } from "sinwan/component";
 import { ChevronDown } from "lucide";
 
 import { Icon } from "../../lib/icons";
@@ -21,10 +22,10 @@ type AccordionProps = {
 };
 
 function Accordion(props: AccordionProps) {
-  const { class: className, ...rest } = getRawProps(props);
+  const { class: _className, ...rest } = getRawProps(props);
   return (
     <AccordionRoot
-      class={cn("flex w-full flex-col", className)}
+      class={cn("flex w-full flex-col", props.class)}
       {...rest}
     />
   );
@@ -36,21 +37,21 @@ type AccordionItemProps = {
   value: string;
 };
 
-function AccordionItem({ class: className, ...props }: AccordionItemProps) {
+const AccordionItem = cc(function AccordionItem({ class: className, ...props }: AccordionItemProps) {
   return (
     <AccordionItemPrimitive
       class={cn("group/accordion-item not-last:border-b", className)}
       {...props}
     />
   );
-}
+});
 
 type AccordionTriggerProps = {
   children?: SinwanNode;
   class?: string;
 };
 
-function AccordionTrigger({
+const AccordionTrigger = cc(function AccordionTrigger({
   class: className,
   children,
   ...props
@@ -73,14 +74,14 @@ function AccordionTrigger({
       </AccordionTriggerPrimitive>
     </div>
   );
-}
+});
 
 type AccordionContentProps = {
   children?: SinwanNode;
   class?: string;
 };
 
-function AccordionContent({
+const AccordionContent = cc(function AccordionContent({
   class: className,
   children,
   ...props
@@ -100,6 +101,6 @@ function AccordionContent({
       </div>
     </AccordionContentPrimitive>
   );
-}
+});
 
 export { Accordion, AccordionContent, AccordionItem, AccordionTrigger };

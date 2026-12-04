@@ -1,0 +1,44 @@
+# sinwan-ui-registry — progress
+
+> Source: src/components/ui/progress.tsx · Import: @/components/ui/progress · Item: progress (`sinwan-ui add progress`)
+
+## Purpose
+
+A thin progress bar (0–100) with the `progressbar` role and its ARIA values, for uploads, steps and quotas.
+
+## API
+
+`Progress(props: ProgressProps)` — `ProgressProps` = `div` props (without `value`) + `{ value?: number | null }`. Renders `<div data-slot="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow>` with a `data-slot="progress-indicator"` child whose width is the value.
+
+## How it works
+
+A `cc` component: `props.value` is read live, clamped to 0–100 (`null`, `NaN` and non-numbers are 0) and used for `aria-valuenow` and the indicator's `width: N%`.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Progress } from "@/components/ui/progress";
+import { mount } from "sinwan/renderer";
+import { nextTick, signal } from "sinwan/reactivity";
+
+const uploaded = signal(30);
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => <Progress value={uploaded.value} aria-label="Upload" />, root);
+const bar = root.querySelector("[data-slot=progress]")!;
+console.log(bar.getAttribute("aria-valuenow"), (bar.firstElementChild as HTMLElement).style.width); // 30 30%
+uploaded.value = 140;
+await nextTick();
+console.log(bar.getAttribute("aria-valuenow"), (bar.firstElementChild as HTMLElement).style.width); // 100 100%
+```
+
+## Pitfalls
+
+- There is no indeterminate state: `value={null}` shows an empty bar. Use `Spinner` when you cannot measure progress.
+- Give it an accessible name (`aria-label` or `aria-labelledby`).
+- **Your copy**: this file lives in your app after `sinwan-ui add progress`; edit it freely. To take a registry update, run `sinwan-ui diff progress` and apply what you want (`sinwan-ui add progress --overwrite` replaces your edits).
+
+## Related
+
+- llms.spinner.txt, llms.slider.txt (an adjustable value)

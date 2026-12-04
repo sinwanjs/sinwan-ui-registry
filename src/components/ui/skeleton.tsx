@@ -1,3 +1,4 @@
+/** Agent docs: llms.skeleton.txt (next to this file). */
 import { cn } from "../../lib/utils";
 
 function Skeleton({

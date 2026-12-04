@@ -1,3 +1,4 @@
+/** Agent docs: llms.calendar.txt (next to this file). */
 export { Calendar } from "./calendar";
 export {
   useCalendar,

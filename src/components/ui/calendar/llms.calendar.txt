@@ -1,0 +1,126 @@
+# sinwan-ui-registry — calendar
+
+> Source: src/components/ui/calendar/ (index.ts, calendar.tsx, useCalendar.ts) · Import: @/components/ui/calendar · Item: calendar (`sinwan-ui add calendar`)
+
+## Purpose
+
+A month grid for picking a date, a date range or several dates — inline, or inside a popover for a date picker. Supports several months side by side, month/year dropdowns, week numbers, disabled days, custom day modifiers, locales, non-Gregorian calendars (`calendar="islamic-umalqura"`, …) and RTL.
+
+## API
+
+- `Calendar(props: CalendarProps)`:
+  - Selection: `mode?: CalendarMode` (`"single"` default, `"range"`, `"multiple"`); `selected?: Date | Date[] | DateRange` (passing it makes selection controlled); `onSelect?(value)` — `Date | undefined` (single; clicking the selected day clears it), `DateRange` `{ from?, to? }` (range; the first click starts a range, the second ends it, swapping if earlier), `Date[]` (multiple; toggles).
+  - View: `month?: Date` + `onMonthChange?(month)` (controlled), or `defaultMonth?: Date` (the first month shown, default today's); `numberOfMonths? = 1`; `captionLayout?: "label" | "dropdown"` with `fromYear?` / `toYear?` (default ±10 years); `showOutsideDays? = true`; `showWeekNumber?`; `weekStartsOn?: 0–6` (0 = Sunday).
+  - Days: `disabled?: boolean | Date[] | ((date) => boolean)`; `modifiers?: Record<name, Date[] | ((date) => boolean)>` + `modifiersClassNames?: Record<name, class>`; `renderDay?(ctx: CalendarDayContext)` — extra content under the day number.
+  - Locale: `locale?: string | { code? }`, `calendar?: string` (Intl calendar id; `"iso8601"` = Gregorian), `timeZone?` (for "today"), `dir?`, `buttonVariant?` (nav buttons), `class?`.
+- Each month is a `role="grid"` named by its caption (`data-slot="calendar-grid"`; the caption is `data-slot="calendar-caption"`), with `row` / `columnheader` / `gridcell` roles. Day buttons carry `aria-label` (the full date, "Monday, January 15, 2026"), `aria-pressed` (selected), `aria-current="date"` (today), `data-date` (`YYYY-MM-DD`), `data-day` (localized date), `data-selected-single`, `data-range-start` / `-middle` / `-end`, `data-today`; the cell has `data-selected` / `data-outside`.
+- Keyboard: one day is in the Tab order (the focused one, else the selected one, else today, else the first day); Arrow keys move a day / a week (Left / Right mirrored in RTL), Home / End the start / end of the week, PageUp / PageDown a month (with Shift a year). Moving past the shown months changes the month; disabled days are skipped. Enter / Space picks.
+- `useCalendar(props)` → `UseCalendarReturn` — every piece of the logic for a custom UI: `selected`, `viewMonth`, `monthList` (a `Computed<Date[]>`), `pick`, `setMonth`, `goToPreviousMonth` / `goToNextMonth`, `weeksFor(month)` → `DayCell[][]`, `dayStateFor(cell)` → `CalendarDayState`, `weekdayLabels`, `viewPartsFor` → `CalendarViewParts`, `monthOptionsFor` / `yearOptions` → `CalendarMonthOption[]`, `selectMonth` / `selectYear`, formatters (`formatFullDate`, `isoDate`, …), the keyboard (`tabbableDate`, `rootEl`, `onDayKeyDown(event, date)`, `onDayClick(date)`), `isGregory`. Types: `DateRange`, `CalendarMode`, `CalendarDayContext`, `DayCell`.
+
+## How it works
+
+Dates are local midnight `Date`s (`startOfDay`). `monthList` follows the view month (navigation, dropdowns, a controlled `month`), and each shown month renders its grid; selection state is read while rendering, so picking a day re-renders the cells (focus stays on the picked day).
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Calendar } from "@/components/ui/calendar";
+import { mount } from "sinwan/renderer";
+import { nextTick, signal } from "sinwan/reactivity";
+
+const month = signal(new Date(2026, 0, 1));
+const due = signal<Date | undefined>(new Date(2026, 0, 15));
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <Calendar
+    locale="en-US"
+    month={month.value}
+    onMonthChange={(next) => (month.value = next)}
+    selected={due.value}
+    onSelect={(value) => (due.value = value instanceof Date ? value : undefined)}
+    disabled={(date) => date.getDay() === 0}
+  />
+), root);
+await nextTick();
+const caption = () => root.querySelector("[data-slot=calendar-caption]")?.textContent;
+const day = (iso: string) => root.querySelector<HTMLButtonElement>(`[data-date="${iso}"]`)!;
+console.log(caption(), day("2026-01-04").disabled); // January 2026 true
+
+day("2026-01-20").click();
+await nextTick();
+console.log(due.value?.toDateString(), day("2026-01-20").getAttribute("aria-pressed"), day("2026-01-20").getAttribute("aria-label")); // Tue Jan 20 2026 true Tuesday, January 20, 2026
+
+root.querySelector<HTMLElement>("[aria-label='Next month']")!.click();
+await nextTick();
+console.log(caption(), month.value.getMonth()); // February 2026 1
+```
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Calendar, type DateRange } from "@/components/ui/calendar";
+import { mount } from "sinwan/renderer";
+import { nextTick, signal } from "sinwan/reactivity";
+
+const stay = signal<DateRange>({});
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <Calendar
+    mode="range"
+    month={new Date(2026, 2, 1)}
+    selected={stay.value}
+    onSelect={(value) => (stay.value = value && !(value instanceof Date) && !Array.isArray(value) ? value : {})}
+    modifiers={{ booked: [new Date(2026, 2, 12)] }}
+    modifiersClassNames={{ booked: "line-through" }}
+  />
+), root);
+await nextTick();
+const day = (n: string) => [...root.querySelectorAll<HTMLButtonElement>("button[data-day]")].find((b) => b.textContent === n && !b.closest("[data-outside]"))!;
+day("10").click();
+await nextTick();
+day("5").click(); // earlier than the start: the range is swapped
+await nextTick();
+console.log(stay.value.from?.getDate(), stay.value.to?.getDate(), root.querySelectorAll("[data-range-middle=true]").length); // 5 10 4
+console.log(day("12").classList.contains("line-through")); // true
+```
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+// Keyboard: the selected day is the one Tab stop; arrows and PageDown move focus (and the month).
+import { Calendar } from "@/components/ui/calendar";
+import { mount } from "sinwan/renderer";
+import { nextTick } from "sinwan/reactivity";
+
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => <Calendar locale="en-US" defaultMonth={new Date(2026, 0, 1)} selected={new Date(2026, 0, 30)} />, root);
+const tabStops = () => [...root.querySelectorAll<HTMLElement>("[data-date]")].filter((el) => el.tabIndex === 0).map((el) => el.dataset.date);
+console.log(tabStops().join()); // 2026-01-30
+const key = (name: string) =>
+  document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
+root.querySelector<HTMLElement>("[data-date='2026-01-30']")!.focus();
+key("ArrowDown"); // a week later: February
+await nextTick();
+await Promise.resolve();
+console.log((document.activeElement as HTMLElement).dataset.date, root.querySelector("[data-slot=calendar-caption]")?.textContent); // 2026-02-06 February 2026
+key("PageUp");
+await nextTick();
+await Promise.resolve();
+console.log((document.activeElement as HTMLElement).dataset.date, tabStops().join()); // 2026-01-06 2026-01-06
+```
+
+## Pitfalls
+
+- A controlled `month` without updating your signal in `onMonthChange` keeps the grid where it is (Previous / Next, the dropdowns and the keyboard only report the new month).
+- In tests, find days by `data-date` (`YYYY-MM-DD`): outside days repeat numbers of the neighbour months.
+- Copies added before 2026-12-03: the month never changed on screen (only `onMonthChange` fired — the `<Key when={month.value.getTime()}>` remount workaround can go after updating), there was no `defaultMonth` (`month` without `onMonthChange` was the start month), and day buttons had no full-date name, no `aria-pressed`, no grid roles and no keyboard movement.
+- `onSelect`'s value is a union: narrow it (`value instanceof Date`, `Array.isArray(value)`, else a `DateRange`).
+- Selected dates are compared by day; times are dropped (`startOfDay`). Convert to UTC yourself before sending to an API.
+- `timeZone` only decides which day is "today"; the grid and the picked dates are local.
+- **Your copy**: this file lives in your app after `sinwan-ui add calendar`; edit it freely. To take a registry update, run `sinwan-ui diff calendar` and apply what you want (`sinwan-ui add calendar --overwrite` replaces your edits).
+
+## Related
+
+- llms.popover.txt (date picker), llms.native-select.txt (the dropdown caption), llms.button.txt, llms.direction.txt

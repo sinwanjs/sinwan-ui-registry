@@ -1,3 +1,4 @@
+/** Agent docs: llms.spinner.txt (next to this file). */
 import { Loader2 } from "lucide";
 
 import { Icon } from "../../lib/icons";

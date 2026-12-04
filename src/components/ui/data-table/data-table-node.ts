@@ -1,3 +1,4 @@
+/** Agent docs: llms.data-table.txt (next to this file). */
 import { onUnmounted, type SinwanNode } from "sinwan/component";
 import { effect, signal, untrack, type Signal } from "sinwan/reactivity";
 import { FlexRender, type FlexRenderProps } from "@tanstack/table-core/flex-render";

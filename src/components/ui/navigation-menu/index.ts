@@ -1,3 +1,4 @@
+/** Agent docs: llms.navigation-menu.txt (next to this file). */
 export {
   NavigationMenu,
   NavigationMenuContent,
@@ -15,6 +16,7 @@ export {
   useNavigationMenuIndicator,
   useNavigationMenuItem,
   useNavigationMenuItemRoot,
+  useNavigationMenuLink,
   useNavigationMenuRoot,
   useNavigationMenuTrigger,
   useNavigationMenuViewport,
@@ -24,6 +26,8 @@ export {
   type NavigationMenuItemContext,
   type NavigationMenuItemOptions,
   type NavigationMenuItemRootReturn,
+  type NavigationMenuLinkOptions,
+  type NavigationMenuLinkReturn,
   type NavigationMenuRootOptions,
   type NavigationMenuRootReturn,
   type NavigationMenuTriggerReturn,

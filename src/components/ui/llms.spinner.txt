@@ -1,0 +1,40 @@
+# sinwan-ui-registry — spinner
+
+> Source: src/components/ui/spinner.tsx · Import: @/components/ui/spinner · Item: spinner (`sinwan-ui add spinner`)
+
+## Purpose
+
+A spinning loader icon (lucide `Loader2`) for busy buttons and loading states, announced as `role="status"` with the label "Loading".
+
+## API
+
+`Spinner(props)` — `class` (default size `size-4`, merged with `cn`), `size`, `strokeWidth`, `absoluteStrokeWidth`, `aria-label` (default `"Loading"`), `aria-hidden`, `role` (default `"status"`), and any other attribute. Renders an `<svg data-slot="spinner">` through `Icon` (llms.icons.txt).
+
+## How it works
+
+`Icon` draws the lucide node; Tailwind's `animate-spin` rotates it. Your props come after the defaults, so `aria-label` and `role` can be replaced.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import { mount } from "sinwan/renderer";
+
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => <Button disabled><Spinner aria-label="Saving" />Saving</Button>, root);
+const spinner = root.querySelector("[data-slot=spinner]")!;
+console.log(spinner.tagName.toLowerCase(), spinner.getAttribute("role"), spinner.getAttribute("aria-label")); // svg status Saving
+```
+
+## Pitfalls
+
+- Inside a button whose text already says what is happening, pass `aria-hidden="true"` so it is not announced twice.
+- **Your copy**: this file lives in your app after `sinwan-ui add spinner`; edit it freely. To take a registry update, run `sinwan-ui diff spinner` and apply what you want (`sinwan-ui add spinner --overwrite` replaces your edits).
+
+## Related
+
+- llms.icons.txt — `Icon`
+- llms.button.txt — `isLoading` shows a spinner for you

@@ -1,3 +1,4 @@
+/** Agent docs: llms.alert-dialog.txt (next to this file). */
 import type { SinwanNode } from "sinwan/component";
 
 import { cn } from "../../lib/utils";

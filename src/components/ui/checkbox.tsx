@@ -1,3 +1,4 @@
+/** Agent docs: llms.checkbox.txt (next to this file). */
 import { getRawProps, type SinwanNode } from "sinwan/component";
 import { Check, Minus } from "lucide";
 
@@ -20,12 +21,12 @@ type CheckboxProps = {
 };
 
 function Checkbox(props: CheckboxProps) {
-  const { class: className, children, ...rest } = getRawProps(props);
+  const { class: _className, children: _children, ...rest } = getRawProps(props);
   return (
     <CheckboxRoot
       class={cn(
         "peer relative flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-input transition-colors outline-none group-has-disabled/field:opacity-50 after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:aria-checked:border-primary dark:bg-input/30 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground data-indeterminate:border-primary data-indeterminate:bg-primary data-indeterminate:text-primary-foreground dark:data-checked:bg-primary dark:data-indeterminate:bg-primary",
-        className,
+        props.class,
       )}
       {...rest}
     >
@@ -34,7 +35,7 @@ function Checkbox(props: CheckboxProps) {
         class="grid place-content-center text-current transition-none [&_svg]:size-3.5 [[data-state=unchecked]_&]:hidden"
       >
         <span class="[[data-state=indeterminate]_&]:hidden">
-          {children ?? <Icon icon={Check} />}
+          {props.children ?? <Icon icon={Check} />}
         </span>
         <span class="hidden [[data-state=indeterminate]_&]:grid">
           <Icon icon={Minus} />

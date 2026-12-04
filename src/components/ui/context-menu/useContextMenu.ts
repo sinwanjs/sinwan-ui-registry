@@ -1,3 +1,4 @@
+/** Agent docs: llms.context-menu.txt (next to this file). */
 import {
   inject,
   onMounted,
@@ -14,7 +15,8 @@ import {
 } from "sinwan/reactivity";
 
 import { usePointPosition, type Placement } from "sinwan-ui-core/floating";
-import { isDismissExemptPointerTarget } from "sinwan-ui-core/dismiss";
+import { isDismissExemptPointerTarget, useDismissLayer } from "sinwan-ui-core/dismiss";
+import { useMenuFocus } from "sinwan-ui-core/menu";
 import type { FloatingStyle } from "sinwan-ui-core/floating";
 import {
   createMenuSubApi,
@@ -28,6 +30,10 @@ export type ContextMenuContext = {
   open: Signal<boolean>;
   setOpen: (value: boolean) => void;
   point: Signal<{ x: number; y: number }>;
+  /** The element focused when the menu opened; focus returns to it on close. */
+  returnFocus: Signal<HTMLElement | null>;
+  /** Set when a key (Menu key, Shift+F10) opened the menu: its first item gets focus. */
+  openedByKeyboard: boolean;
 };
 
 export type ContextMenuProps = {
@@ -41,6 +47,8 @@ export type ContextMenuContentReturn = {
   style: Signal<FloatingStyle>;
   side: Signal<Placement>;
   setContentEl: (element: HTMLElement | null) => void;
+  /** Arrow keys, Home / End, typeahead and Tab inside the menu. */
+  onKeyDown: (event: KeyboardEvent) => void;
 };
 
 export type ContextMenuCheckboxItemProps = {
@@ -112,6 +120,8 @@ export function useContextMenuRoot(props: ContextMenuProps): ContextMenuContext 
       props.onOpenChange?.(v);
     },
     point: signal({ x: 0, y: 0 }),
+    returnFocus: signal<HTMLElement | null>(null),
+    openedByKeyboard: false,
   };
   provide(ContextMenuKey, context);
   return context;
@@ -132,13 +142,32 @@ export function useContextMenu(
 }
 
 /**
- * `contextmenu` handler that records the pointer and opens the menu.
+ * A `contextmenu` from the keyboard (Menu key, Shift+F10) is a PointerEvent
+ * without a pointer type in Chromium; a right-click or long-press has one.
+ */
+function isKeyboardContextMenu(event: MouseEvent): boolean {
+  return typeof PointerEvent !== "undefined" && event instanceof PointerEvent && event.pointerType === "";
+}
+
+/**
+ * `contextmenu` handler: opens the menu at the pointer, or below the focused
+ * element when a key opened it (that element gets focus back on close).
  */
 export function useContextMenuTrigger(): (event: MouseEvent) => void {
   const menu = useContextMenu("ContextMenuTrigger");
   return (event) => {
     event.preventDefault();
-    menu.point.value = { x: event.clientX, y: event.clientY };
+    const keyboard = isKeyboardContextMenu(event);
+    const target = event.target instanceof Element ? event.target : null;
+    if (keyboard && target) {
+      const rect = target.getBoundingClientRect();
+      menu.point.value = { x: rect.left, y: rect.bottom };
+    } else {
+      menu.point.value = { x: event.clientX, y: event.clientY };
+    }
+    const active = document.activeElement;
+    menu.returnFocus.value = active instanceof HTMLElement && active !== document.body ? active : null;
+    menu.openedByKeyboard = keyboard;
     menu.setOpen(true);
   };
 }
@@ -157,6 +186,17 @@ export function useContextMenuContent(): ContextMenuContentReturn {
     fallbackSize: { width: 180, height: 200 },
   });
 
+  // Focus moves into the menu when it opens and back to where it was on close.
+  const focus = useMenuFocus({
+    open: () => menu.open.value,
+    content: contentEl,
+    trigger: menu.returnFocus,
+    close: () => menu.setOpen(false),
+    openedByKeyboard: () => menu.openedByKeyboard,
+  });
+
+  // Only the topmost open layer handles Escape.
+  const layer = useDismissLayer(() => menu.open.value);
   onMounted(() => {
     function onDoc(e: MouseEvent) {
       if (!menu.open.value) return;
@@ -164,7 +204,7 @@ export function useContextMenuContent(): ContextMenuContentReturn {
       menu.setOpen(false);
     }
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") menu.setOpen(false);
+      if (e.key === "Escape" && menu.open.value && layer.isTop()) menu.setOpen(false);
     }
     document.addEventListener("pointerdown", onDoc);
     document.addEventListener("keydown", onKey);
@@ -182,6 +222,7 @@ export function useContextMenuContent(): ContextMenuContentReturn {
     setContentEl: (element) => {
       contentEl.value = element;
     },
+    onKeyDown: focus.onKeyDown,
   };
 }
 

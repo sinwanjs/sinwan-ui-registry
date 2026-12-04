@@ -1,0 +1,190 @@
+# sinwan-ui-registry — data-table
+
+> Source: src/components/ui/data-table/ (index.ts, data-table.tsx, useDataTable.ts, data-table-features.ts, data-table-node.ts, data-table-column-header.tsx, data-table-pagination.tsx, data-table-select.tsx, data-table-view-options.tsx) · Import: @/components/ui/data-table · Item: data-table (`sinwan-ui add data-table`)
+
+## Purpose
+
+A full data grid on TanStack Table (`@tanstack/table-core` v9): column definitions, a text filter, sortable headers, row selection, column visibility, client-side or server-side pagination (with a custom page size), and row virtualization for long lists. For a plain static table use table.
+
+## API
+
+- `DataTable<TData>(props: DataTableProps<TData>)`:
+  - `columns` (from `createDataTableColumnHelper<TData>()`), `data: TData[]` (reactive: a new array re-renders), `getRowId?(row, index)` — set it so selection survives data changes.
+  - Toolbar: `filterColumnId?` (shows a filter input for that column; give the column `filterFn: "includesString"`), `filterPlaceholder? = "Filter..."`, `hideToolbar?`, `hideViewOptions?` (the "View" column menu).
+  - `empty? = "No results."`, `class?`.
+  - Selection and instance: `rowSelection?: RowSelectionState` (row id → `true`) + `onRowSelectionChange?(next)` — controlled selection; `onReady?(table: DataTableInstance<TData>)` — called once with the table (bulk actions, `table.getSelectedRowModel()`, `table.resetRowSelection()`).
+  - `labels?: DataTableLabels` — replaces the built-in English texts (pagination, selection count, view menu, column header menu, select checkboxes): `rowsPerPage`, `customPageSize`, `customPageSizeInput(max)`, `selected(count, total)`, `page(page, count)`, `range(first, last, total)`, `noRows`, `firstPage` / `previousPage` / `nextPage` / `lastPage`, `view`, `toggleColumns`, `columnName(columnId)`, `sortAscending` / `sortDescending` / `hide`, `selectAll` / `selectRow`. Missing keys keep `DEFAULT_DATA_TABLE_LABELS` (`ResolvedDataTableLabels` = every key). Reactive: pass a computed's `.value` to follow the language.
+  - Pagination: `hidePagination?`, `pageSizes? = DEFAULT_DATA_TABLE_PAGE_SIZES` (`[10, 20, 25, 30, 40, 50]`; the first page size is TanStack's 10 unless `pagination` says otherwise), `maxPageSize?` (adds a "Custom" choice — `CUSTOM_PAGE_SIZE` — clamped to 1…max).
+  - Server side: `rowCount?` (turns on manual pagination — `data` is the current page; the footer shows "21–40 of 57"), `pagination?` + `onPaginationChange?(next)` (`pageIndex` from 0), `sorting?` + `onSortingChange?(next)`, `manualSorting?`.
+  - `virtual?: boolean | DataTableVirtualOptions` (`{ itemHeight? = 48, containerHeight? = 384, overscan? = 8, minRendered? = 0 }` → `ResolvedDataTableVirtual`) — renders all filtered/sorted rows through Sinwan `<Virtual>` in a grid of `role="row"` divs; pagination is hidden.
+- Column helpers (`data-table-features.ts`): `createDataTableColumnHelper<TData>()` → `.accessor(key, { header, cell?, filterFn?, sortFn? ("text" | "alphanumeric"), enableSorting?, enableHiding? })`, `.display({ id, header, cell })`, `.group(...)`, `.columns([...])`. `header` / `cell` are strings or functions of the TanStack context (`{ column, table }` / `{ row, getValue, table }`) returning JSX. Types: `DataTableColumnDef`, `DataTableColumn`, `DataTableRow`, `DataTableInstance`, `DataTableFeatures`; `dataTableFeatures` — the enabled TanStack features (filtering, visibility, pagination, selection, sorting).
+- Parts for columns: `DataTableColumnHeader({ column, title, class?, labels? })` (`DataTableColumnHeaderProps`) — a title with an Asc / Desc / Hide menu (plain text when the column cannot sort); `DataTableSelectAll({ table })` / `DataTableSelectRow({ row })` — selection checkboxes (labelled by `labels.selectAll` / `selectRow`). Inside a `DataTable` they read its `labels`; their own `labels` win.
+- Standalone parts (with your own table instance): `DataTablePagination(props: DataTablePaginationProps)` — `{ table, pageSizes?, maxPageSize?, class?, labels? }`; `DataTableViewOptions(props: DataTableViewOptionsProps)` — `{ table, labels? }`.
+- Rendering helpers (`data-table-node.ts`): `DataTableFlexRender({ header | cell | footer })` renders a column's header/cell; `toTableNode(value)` narrows a rendered value to a Sinwan child; `useTableRevision(table)` → a signal that changes with the table state or options (read it inside computeds over table getters); `notifyTableOptions(table)` — call after `table.setOptions(...)`.
+- Hooks for a custom table UI: `useDataTable(props: DataTableHostProps)` → `DataTableReturn` (`table`, `revision`, `headerGroups` (`DataTableHeaderGroup[]`), `rows`, `filterValue`, `onFilterInput`, `emptyColSpan`, `virtual`, toolbar flags); `useDataTableVirtualSheet(props: DataTableVirtualSheetProps)` → `DataTableVirtualSheetReturn`; `useDataTableColumnHeader(column, labels?)` → `DataTableColumnHeaderReturn` (`DataTableColumnHeaderHostProps`); `useDataTablePagination(table, pageSizes?, maxPageSize?, labels?)` → `DataTablePaginationReturn` (`DataTablePaginationHostProps`; `labels`, `pageStatus`, `rangeText`, `selectedText`, `canNextPage`, `nextPage`, …); `useDataTableViewOptions(table, labels?)` → `DataTableViewOptionsReturn`; `useDataTableColumnToggle(column)` → `DataTableColumnToggleReturn`; `useDataTableSelectAll(table)` → `DataTableSelectAllReturn`; `useDataTableSelectRow(row)` → `DataTableSelectRowReturn`; `useDataTableLabels(own?)` → `() => ResolvedDataTableLabels` (defaults, then the enclosing `DataTable`'s `labels`, then `own()`; the `labels` getter on the hook returns above). The `labels?` hook arguments are getters (`() => props.labels`).
+
+## How it works
+
+`useDataTable` builds one TanStack table and an effect that pushes new `data` / `columns` / controlled state into it. Every derived value (rows, header groups, page text) is a computed that reads the table's revision signal, so the UI re-renders when the table store or options change.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { createDataTableColumnHelper, DataTable, DataTableColumnHeader, DataTableSelectAll, DataTableSelectRow, type DataTableInstance } from "@/components/ui/data-table";
+import type { RowSelectionState } from "@tanstack/table-core";
+import { mount } from "sinwan/renderer";
+import { nextTick, signal } from "sinwan/reactivity";
+
+type Product = { id: string; name: string; stock: number };
+const col = createDataTableColumnHelper<Product>();
+let table: DataTableInstance<Product> | null = null; // from onReady
+const selection = signal<RowSelectionState>({});
+const columns = col.columns([
+  col.display({
+    id: "select",
+    header: ({ table }) => <DataTableSelectAll table={table} />,
+    cell: ({ row }) => <DataTableSelectRow row={row} />,
+    enableSorting: false,
+    enableHiding: false,
+  }),
+  col.accessor("name", {
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Name" />,
+    filterFn: "includesString",
+    sortFn: "text",
+  }),
+  col.accessor("stock", { header: "Stock", cell: ({ row }) => <b>{row.getValue<number>("stock")}</b> }),
+]);
+const products = signal<Product[]>(
+  ["Tea", "Coffee", "Sugar", "Milk", "Bread", "Rice", "Oil", "Salt", "Flour", "Eggs", "Honey", "Jam"].map((name, i) => ({ id: `p${i}`, name, stock: i * 3 })),
+);
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <DataTable
+    columns={columns}
+    data={products.value}
+    getRowId={(product) => product.id}
+    filterColumnId="name"
+    filterPlaceholder="Filter products…"
+    pageSizes={[5, 10]}
+    rowSelection={selection.value}
+    onRowSelectionChange={(next) => (selection.value = next)}
+    onReady={(instance) => (table = instance)}
+  />
+), root);
+await nextTick();
+const names = () => [...root.querySelectorAll("tbody tr")].map((row) => row.children[1]?.textContent).join(",");
+console.log(root.querySelectorAll("tbody tr").length, root.querySelector("[data-slot=data-table-page-status]")?.textContent); // 10 Page 1 of 2
+
+const filter = root.querySelector<HTMLInputElement>("[data-slot=data-table-filter]")!;
+filter.value = "co";
+filter.dispatchEvent(new Event("input", { bubbles: true }));
+await nextTick();
+console.log(names()); // Coffee
+filter.value = "";
+filter.dispatchEvent(new Event("input", { bubbles: true }));
+await nextTick();
+
+[...root.querySelectorAll<HTMLElement>("thead button")].find((button) => button.textContent?.includes("Name"))!.click();
+await nextTick();
+[...document.querySelectorAll<HTMLElement>("[role=menuitem]")].find((item) => item.textContent?.includes("Asc"))!.click();
+await nextTick();
+console.log(names().split(",").slice(0, 3).join(",")); // Bread,Coffee,Eggs
+
+const boxes = root.querySelectorAll<HTMLElement>("tbody [role=checkbox]");
+boxes[0]!.click();
+boxes[1]!.click();
+await nextTick();
+// getSelectedRowModel() lists rows in data order, not display order
+console.log(JSON.stringify(table!.getSelectedRowModel().rows.map((row) => row.original.name))); // ["Coffee","Bread"]
+console.log(JSON.stringify(selection.value), root.querySelector("[data-slot=data-table-selected-count]")?.textContent); // {"p4":true,"p1":true} 2 of 12 row(s) selected.
+
+selection.value = {}; // clear from outside (after a bulk action)
+await nextTick();
+console.log(root.querySelectorAll("tbody [aria-checked=true]").length); // 0
+```
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+// labels: your translations for the built-in texts.
+import { createDataTableColumnHelper, DataTable, DataTableColumnHeader, type DataTableLabels } from "@/components/ui/data-table";
+import { mount } from "sinwan/renderer";
+import { nextTick } from "sinwan/reactivity";
+
+type Client = { id: string; name: string };
+const col = createDataTableColumnHelper<Client>();
+const columns = col.columns([col.accessor("name", { header: ({ column }) => <DataTableColumnHeader column={column} title="Nom" /> })]);
+const fr: DataTableLabels = {
+  rowsPerPage: "Lignes par page",
+  selected: (count, total) => `${count} sur ${total} ligne(s) sélectionnée(s).`,
+  page: (page, count) => `Page ${page} sur ${count}`,
+  view: "Affichage",
+  columnName: (id) => (id === "name" ? "Nom" : id),
+  sortAscending: "Croissant",
+  sortDescending: "Décroissant",
+  hide: "Masquer",
+};
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => <DataTable columns={columns} data={[{ id: "1", name: "Amina" }]} labels={fr} />, root);
+await nextTick();
+console.log(root.querySelector("[data-slot=data-table-selected-count]")?.textContent, "|", root.querySelector("[data-slot=data-table-page-status]")?.textContent); // 0 sur 1 ligne(s) sélectionnée(s). | Page 1 sur 1
+```
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+// Server-side pagination: `data` is one page; load the page the table asks for.
+import { createDataTableColumnHelper, DataTable } from "@/components/ui/data-table";
+import { mount } from "sinwan/renderer";
+import { nextTick, signal } from "sinwan/reactivity";
+
+type Order = { id: number; total: number };
+const col = createDataTableColumnHelper<Order>();
+const columns = col.columns([col.accessor("id", { header: "Order" }), col.accessor("total", { header: "Total" })]);
+const TOTAL = 57;
+const fetchPage = (pageIndex: number, pageSize: number): Order[] => // your API call
+  Array.from({ length: Math.max(0, Math.min(pageSize, TOTAL - pageIndex * pageSize)) }, (_, i) => ({ id: pageIndex * pageSize + i + 1, total: 10 }));
+
+const pagination = signal({ pageIndex: 0, pageSize: 20 });
+const page = signal(fetchPage(0, 20));
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <DataTable
+    columns={columns}
+    data={page.value}
+    rowCount={TOTAL}
+    pagination={pagination.value}
+    onPaginationChange={(next) => {
+      pagination.value = next;
+      page.value = fetchPage(next.pageIndex, next.pageSize);
+    }}
+    pageSizes={[20, 50]}
+    hideToolbar
+  />
+), root);
+await nextTick();
+const footer = () => root.querySelector("[data-slot=data-table-pagination]")!.textContent!;
+console.log(footer().match(/\d+–\d+ of \d+/)?.[0]); // 1–20 of 57
+
+root.querySelector<HTMLElement>("[data-slot=data-table-last-page]")!.click();
+await nextTick();
+console.log(pagination.value.pageIndex, root.querySelectorAll("tbody tr").length, footer().match(/\d+–\d+ of \d+/)?.[0]); // 2 17 41–57 of 57
+```
+
+## Pitfalls
+
+- `rowSelection` keys are row ids: set `getRowId`, or they are row indexes.
+- Set `getRowId`: without it rows are keyed by index, so selection moves to other rows when data is sorted server-side or reloaded.
+- The header menu (sort / hide) is a dropdown-menu, so it has no Arrow-key navigation; the column headers are buttons reachable with Tab.
+- Built-in texts are English: pass `filterPlaceholder` and `empty` for the toolbar and empty state, and `labels` for the rest.
+- Copies added before 2026-12-03: no `rowSelection` / `onRowSelectionChange` / `onReady` (the table was captured from a header context — that still works) and no `labels` (texts were edited in the copy).
+- Column `filterFn` / `sortFn` names are the registered ones: `"includesString"`, `"text"`, `"alphanumeric"` (TanStack v9 names — not `sortingFn`).
+- Server mode: `rowCount` alone is not enough — control `pagination` and fetch in `onPaginationChange`, otherwise the table asks for a page and nothing loads.
+- `virtual` hides pagination and renders `div` rows (ARIA `role="row"` / `"cell"`), not a `<table>`; give rows a fixed `itemHeight`.
+- **Your copy**: this file lives in your app after `sinwan-ui add data-table`; edit it freely. To take a registry update, run `sinwan-ui diff data-table` and apply what you want (`sinwan-ui add data-table --overwrite` replaces your edits).
+
+## Related
+
+- llms.table.txt, llms.checkbox.txt, llms.dropdown-menu.txt, llms.native-select.txt, llms.pagination.txt

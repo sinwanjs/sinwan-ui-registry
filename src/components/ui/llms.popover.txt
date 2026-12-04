@@ -1,0 +1,53 @@
+# sinwan-ui-registry — popover
+
+> Source: src/components/ui/popover.tsx · Import: @/components/ui/popover · Item: popover (`sinwan-ui add popover`)
+
+## Purpose
+
+A floating panel anchored to a trigger (filters, a quick form, a color picker): opens on click, flips to stay on screen, closes on Escape or an outside press.
+
+## API
+
+- `Popover({ open?, defaultOpen?, onOpenChange?, placement?, align?, children })` — the state.
+- `PopoverTrigger({ class?, asChild?, children })` — toggles it (`aria-expanded`).
+- `PopoverContent({ side?, align? = "center", sideOffset? = 4, class?, children })` — the portaled panel, positioned with `useAnchorPosition`.
+- `PopoverAnchor({ class?, children })` — a `div` to position against instead of the trigger.
+- `PopoverHeader`, `PopoverTitle`, `PopoverDescription` (a `<p>`) — layout parts.
+
+## How it works
+
+Thin wrappers over sinwan-ui-core `overlay` + `floating` (node_modules/sinwan-ui-core/agents/llms.overlay.txt, llms.floating.txt).
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Popover, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
+import { mount } from "sinwan/renderer";
+import { nextTick } from "sinwan/reactivity";
+
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <Popover>
+    <PopoverTrigger>Filters</PopoverTrigger>
+    <PopoverContent>
+      <PopoverHeader><PopoverTitle>Filters</PopoverTitle><PopoverDescription>Narrow the list.</PopoverDescription></PopoverHeader>
+    </PopoverContent>
+  </Popover>
+), root);
+const trigger = root.querySelector("button")!;
+trigger.click();
+await nextTick();
+console.log(trigger.getAttribute("aria-expanded"), document.querySelector("[data-slot=popover-title]")?.textContent); // true Filters
+```
+
+## Pitfalls
+
+- `PopoverTrigger` (with or without `asChild`) sets `aria-haspopup="dialog"` and `aria-expanded` on its element. Before sinwan-ui-core 2.0.0 an `asChild` trigger got no `aria-expanded`.
+- For a list of actions use `DropdownMenu` (menu roles and keyboard), not a popover.
+- **Your copy**: this file lives in your app after `sinwan-ui add popover`; edit it freely. To take a registry update, run `sinwan-ui diff popover` and apply what you want (`sinwan-ui add popover --overwrite` replaces your edits).
+
+## Related
+
+- node_modules/sinwan-ui-core/agents/llms.overlay.txt, llms.dropdown-menu.txt, llms.combobox.txt

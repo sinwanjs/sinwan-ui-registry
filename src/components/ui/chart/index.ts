@@ -1,3 +1,4 @@
+/** Agent docs: llms.chart.txt (next to this file). */
 export { Chart, ChartContainer, ChartStyle } from "./chart";
 export {
   buildChartStyleCss,

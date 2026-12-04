@@ -1,3 +1,4 @@
+/** Agent docs: llms.hover-card.txt (next to this file). */
 import { inject, onUnmounted, type SinwanNode } from "sinwan/component";
 import type { Computed, Signal } from "sinwan/reactivity";
 

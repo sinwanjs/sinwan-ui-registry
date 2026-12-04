@@ -1,0 +1,47 @@
+# sinwan-ui-registry — input
+
+> Source: src/components/ui/input.tsx · Import: @/components/ui/input · Item: input (`sinwan-ui add input`)
+
+## Purpose
+
+A styled `<input>`: border, focus ring, `aria-invalid` error state, disabled state, file-input styling, dark mode. Use it everywhere a text-like input is needed; pair it with `Label`/`Field` (llms.field.txt) and `InputGroup` (llms.input-group.txt).
+
+## API
+
+`Input(props: JSX.IntrinsicElements["input"])` — every `<input>` attribute and event; `class` is merged with the defaults by `cn` (llms.utils.txt, so your Tailwind classes win). Renders `<input data-slot="input">`.
+
+## How it works
+
+A function component: it spreads your props on the `<input>` after `data-slot` and the merged class. Controlled inputs work as in any Sinwan element: `value={text.value}` plus `oninput`.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Input } from "@/components/ui/input";
+import { mount } from "sinwan/renderer";
+import { signal } from "sinwan/reactivity";
+
+const email = signal("");
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <Input type="email" placeholder="you@example.com" aria-invalid={email.value.length > 0 && !email.value.includes("@")} class="max-w-sm"
+    value={email.value} oninput={(event) => (email.value = (event.target as HTMLInputElement).value)} />
+), root);
+const input = root.querySelector<HTMLInputElement>("input")!;
+input.value = "ana";
+input.dispatchEvent(new Event("input", { bubbles: true }));
+await Promise.resolve();
+console.log(input.dataset.slot, input.getAttribute("aria-invalid"), input.className.includes("max-w-sm")); // input true true
+```
+
+## Pitfalls
+
+- Mark errors with `aria-invalid` (styled red), not a custom class, so assistive tech gets them too.
+- Never pass `value={undefined}` to switch to uncontrolled mode (Sinwan SW103): omit `value`.
+- **Your copy**: this file lives in your app after `sinwan-ui add input`; edit it freely. To take a registry update, run `sinwan-ui diff input` and apply what you want (`sinwan-ui add input --overwrite` replaces your edits).
+
+## Related
+
+- llms.label.txt, llms.field.txt, llms.input-group.txt, llms.textarea.txt

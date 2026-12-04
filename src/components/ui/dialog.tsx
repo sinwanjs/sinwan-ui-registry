@@ -1,4 +1,5 @@
-import type { SinwanNode } from "sinwan/component";
+/** Agent docs: llms.dialog.txt (next to this file). */
+import { cc, type SinwanNode } from "sinwan/component";
 import { X } from "lucide";
 
 import { Icon } from "../../lib/icons";
@@ -32,9 +33,9 @@ type DialogTriggerProps = {
   asChild?: boolean;
 };
 
-function DialogTrigger(props: DialogTriggerProps) {
+const DialogTrigger = cc(function DialogTrigger(props: DialogTriggerProps) {
   return <DialogTriggerPrimitive {...props} />;
-}
+});
 
 type DialogPortalProps = {
   children?: SinwanNode;
@@ -50,15 +51,15 @@ type DialogCloseProps = {
   asChild?: boolean;
 };
 
-function DialogClose(props: DialogCloseProps) {
+const DialogClose = cc(function DialogClose(props: DialogCloseProps) {
   return <DialogClosePrimitive {...props} />;
-}
+});
 
 type DialogOverlayProps = {
   class?: string;
 };
 
-function DialogOverlay({ class: className }: DialogOverlayProps) {
+const DialogOverlay = cc(function DialogOverlay({ class: className }: DialogOverlayProps) {
   return (
     <DialogOverlayPrimitive
       class={cn(
@@ -67,7 +68,7 @@ function DialogOverlay({ class: className }: DialogOverlayProps) {
       )}
     />
   );
-}
+});
 
 type DialogContentProps = {
   children?: SinwanNode;
@@ -75,7 +76,7 @@ type DialogContentProps = {
   showCloseButton?: boolean;
 };
 
-function DialogContent({
+const DialogContent = cc(function DialogContent({
   class: className,
   children,
   showCloseButton = true,
@@ -101,7 +102,7 @@ function DialogContent({
       </DialogContentPrimitive>
     </>
   );
-}
+});
 
 type DivProps = {
   children?: SinwanNode;
@@ -147,7 +148,7 @@ function DialogFooter({
   );
 }
 
-function DialogTitle({ class: className, children, ...props }: DivProps) {
+const DialogTitle = cc(function DialogTitle({ class: className, children, ...props }: DivProps) {
   return (
     <DialogTitlePrimitive
       data-slot="dialog-title"
@@ -160,9 +161,9 @@ function DialogTitle({ class: className, children, ...props }: DivProps) {
       {children}
     </DialogTitlePrimitive>
   );
-}
+});
 
-function DialogDescription({ class: className, children, ...props }: DivProps) {
+const DialogDescription = cc(function DialogDescription({ class: className, children, ...props }: DivProps) {
   return (
     <DialogDescriptionPrimitive
       data-slot="dialog-description"
@@ -175,7 +176,7 @@ function DialogDescription({ class: className, children, ...props }: DivProps) {
       {children}
     </DialogDescriptionPrimitive>
   );
-}
+});
 
 export {
   Dialog,

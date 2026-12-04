@@ -1,3 +1,4 @@
+/** Agent docs: llms.navigation-menu.txt (next to this file). */
 import {
   inject,
   onMounted,
@@ -13,7 +14,7 @@ import {
   type Signal,
 } from "sinwan/reactivity";
 
-import { isDismissExemptPointerTarget } from "sinwan-ui-core/dismiss";
+import { isDismissExemptPointerTarget, useDismissLayer } from "sinwan-ui-core/dismiss";
 import { DirectionKey, type Direction } from "sinwan-ui-core/direction";
 
 export type NavigationMenuContext = {
@@ -22,6 +23,10 @@ export type NavigationMenuContext = {
   setOpenItem: (id: string | null, pin?: boolean) => void;
   closeAll: () => void;
   viewport: boolean;
+  /** The viewport element open content renders into (`viewport` mode). */
+  viewportEl: Signal<HTMLElement | null>;
+  /** Hover-close controls of each item, by item id (the viewport uses the open one's). */
+  hoverControls: Map<string, { cancelClose: () => void; requestClose: () => void }>;
 };
 
 export type NavigationMenuItemContext = {
@@ -59,11 +64,30 @@ export type NavigationMenuTriggerReturn = {
 
 export type NavigationMenuContentReturn = {
   open: Signal<boolean>;
+  /** True without a viewport: the content shows under its own trigger. */
   detached: boolean;
+  /** The viewport element (null until it mounts, or without a viewport). */
+  viewportEl: Signal<HTMLElement | null>;
 };
 
 export type NavigationMenuViewportReturn = {
   open: Computed<boolean>;
+  /** Ref for the viewport element. */
+  setViewportEl: (el: HTMLElement | null) => void;
+  /** Pointer over the viewport keeps the open item open (its content is there). */
+  onMouseEnter: () => void;
+  /** Leaving the viewport starts the open item's hover close. */
+  onMouseLeave: () => void;
+};
+
+export type NavigationMenuLinkOptions = {
+  onclick?: (event: MouseEvent) => void;
+  /** Close the open panel after a click (default true). */
+  closeOnClick?: boolean;
+};
+
+export type NavigationMenuLinkReturn = {
+  onClick: (event: MouseEvent) => void;
 };
 
 export type NavigationMenuIndicatorReturn = {
@@ -114,9 +138,13 @@ export function useNavigationMenuRoot(
     setOpenItem,
     closeAll,
     viewport: options.viewport,
+    viewportEl: signal<HTMLElement | null>(null),
+    hoverControls: new Map(),
   };
   provide(NavMenuKey, navigationMenu);
 
+  // Only the topmost open layer handles Escape.
+  const layer = useDismissLayer(() => openItem.value != null);
   onMounted(() => {
     function onDoc(e: PointerEvent) {
       if (openItem.value == null) return;
@@ -126,7 +154,7 @@ export function useNavigationMenuRoot(
       closeAll();
     }
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") closeAll();
+      if (e.key === "Escape" && openItem.value != null && layer.isTop()) closeAll();
     }
     document.addEventListener("pointerdown", onDoc);
     document.addEventListener("keydown", onKey);
@@ -194,7 +222,11 @@ export function useNavigationMenuItemRoot(
       open.value = false;
     }
   });
-  onUnmounted(cancelClose);
+  root.hoverControls.set(id, { cancelClose, requestClose });
+  onUnmounted(() => {
+    cancelClose();
+    root.hoverControls.delete(id);
+  });
   const item: NavigationMenuItemContext = { id, open, setOpen };
   provide(NavItemKey, item);
   return { item, cancelClose, requestClose };
@@ -231,12 +263,41 @@ export function useNavigationMenuTrigger(): NavigationMenuTriggerReturn {
 export function useNavigationMenuContent(): NavigationMenuContentReturn {
   const item = useNavigationMenuItem("NavigationMenuContent");
   const root = useNavigationMenu("NavigationMenuContent");
-  return { open: item.open, detached: !root.viewport };
+  return { open: item.open, detached: !root.viewport, viewportEl: root.viewportEl };
 }
 
 export function useNavigationMenuViewport(): NavigationMenuViewportReturn {
   const root = useNavigationMenu("NavigationMenuViewport");
-  return { open: computed(() => Boolean(root.openItem.value)) };
+  return {
+    open: computed(() => Boolean(root.openItem.value)),
+    setViewportEl: (el) => {
+      if (el) root.viewportEl.value = el;
+      else if (root.viewportEl.value?.isConnected === false) root.viewportEl.value = null;
+    },
+    onMouseEnter: () => {
+      const id = root.openItem.value;
+      if (id !== null) root.hoverControls.get(id)?.cancelClose();
+    },
+    onMouseLeave: () => {
+      const id = root.openItem.value;
+      if (id !== null) root.hoverControls.get(id)?.requestClose();
+    },
+  };
+}
+
+/**
+ * Link click: calls `onclick`, then closes the open panel (`closeOnClick`,
+ * default true) so a client-side navigation does not leave it open. Works
+ * outside a navigation menu too (nothing to close).
+ */
+export function useNavigationMenuLink(options: NavigationMenuLinkOptions): NavigationMenuLinkReturn {
+  const root = inject(NavMenuKey, null);
+  return {
+    onClick: (event) => {
+      options.onclick?.(event);
+      if (options.closeOnClick !== false) root?.closeAll();
+    },
+  };
 }
 
 export function useNavigationMenuIndicator(): NavigationMenuIndicatorReturn {

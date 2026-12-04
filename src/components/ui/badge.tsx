@@ -1,3 +1,4 @@
+/** Agent docs: llms.badge.txt (next to this file). */
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { Slot } from "sinwan-ui-core/slot";
@@ -37,18 +38,25 @@ function Badge({
   asChild = false,
   ...props
 }: BadgeProps) {
-  const shared = {
-    "data-slot": "badge",
-    "data-variant": variant,
-    class: cn(badgeVariants({ variant }), className),
-    ...props,
-  };
-
   if (asChild) {
-    return <Slot {...shared} />;
+    return (
+      <Slot
+        data-slot="badge"
+        data-variant={variant}
+        class={cn(badgeVariants({ variant }), className)}
+        {...props}
+      />
+    );
   }
 
-  return <span {...shared} />;
+  return (
+    <span
+      data-slot="badge"
+      data-variant={variant}
+      class={cn(badgeVariants({ variant }), className)}
+      {...props}
+    />
+  );
 }
 
 export { Badge, badgeVariants };

@@ -1,3 +1,4 @@
+/** Agent docs: llms.toggle.txt (next to this file). */
 import { getRawProps, type SinwanNode } from "sinwan/component";
 import { cva, type VariantProps } from "class-variance-authority";
 
@@ -39,14 +40,20 @@ type ToggleProps = {
 
 function Toggle(props: ToggleProps) {
   const {
-    class: className,
-    variant = "default",
-    size = "default",
+    class: _className,
+    variant: _variant,
+    size: _size,
     ...rest
   } = getRawProps(props);
   return (
     <ToggleRoot
-      class={cn(toggleVariants({ variant, size, className }))}
+      class={cn(
+        toggleVariants({
+          variant: props.variant ?? "default",
+          size: props.size ?? "default",
+          className: props.class,
+        }),
+      )}
       {...rest}
     />
   );

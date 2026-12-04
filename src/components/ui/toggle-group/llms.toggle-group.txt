@@ -1,0 +1,54 @@
+# sinwan-ui-registry — toggle-group
+
+> Source: src/components/ui/toggle-group/ (index.ts, toggle-group.tsx, useToggleGroup.ts) · Import: @/components/ui/toggle-group · Item: toggle-group (`sinwan-ui add toggle-group`)
+
+## Purpose
+
+A set of toggles: one choice (`type="single"`, like a segmented control: alignment, view mode) or several (`type="multiple"`: bold/italic/underline), sharing one style, joined or spaced, horizontal or vertical.
+
+## API
+
+- `ToggleGroup(props: ToggleGroupProps)` — `{ type?: "single" | "multiple", value?, defaultValue?, onValueChange?, variant?, size?, spacing? (px gap; 0 = joined), orientation?: ToggleGroupOrientation ("horizontal" | "vertical"), class?, children }`; `data-spacing`, `data-orientation` (sinwan-ui-core `ToggleGroupRoot`, `role="group"`).
+- `ToggleGroupItem(props: ToggleGroupItemProps)` — `{ value, disabled?, variant?, size?, class?, children }`; inherits the group's `variant`/`size`. Single: `role="radio"` + `aria-checked`; multiple: `aria-pressed`; `data-state="on|off"`.
+- Headless hooks (style only; state is sinwan-ui-core's):
+  - `useToggleGroupRoot(props)` → `ToggleGroupRootReturn` `{ class, children, rest: ToggleGroupRootRest, variant, size, spacing, orientation }` (computeds) and provides `ToggleGroupContext` (`{ variant?, size?, spacing?, orientation? }`);
+  - `useToggleGroup()` → the nearest `ToggleGroupContext`;
+  - `useToggleGroupItem(props)` → `ToggleGroupItemReturn` `{ class, children, rest: ToggleGroupItemRest, variant, size, spacing, orientation }` (`variant` … `orientation` are computeds: the item's own prop, else the group's; read `.value`).
+  - `class` / `children` in both returns are getters over the current props: read them inside JSX.
+
+## How it works
+
+The styled parts call the hooks for their look and render sinwan-ui-core's `ToggleGroupRoot`/`ToggleGroupItem` (node_modules/sinwan-ui-core/agents/llms.controls.txt) for state and ARIA; items use `toggleVariants` (llms.toggle.txt).
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { mount } from "sinwan/renderer";
+import { nextTick, signal } from "sinwan/reactivity";
+
+const align = signal("left");
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <ToggleGroup type="single" variant="outline" spacing={0} aria-label="Alignment" value={align.value} onValueChange={(v) => (align.value = String(v))}>
+    <ToggleGroupItem value="left">Left</ToggleGroupItem>
+    <ToggleGroupItem value="center">Center</ToggleGroupItem>
+  </ToggleGroup>
+), root);
+root.querySelectorAll<HTMLElement>("[role=radio]")[1]!.click();
+await nextTick();
+console.log(align.value, [...root.querySelectorAll("[role=radio]")].map((r) => r.getAttribute("aria-checked")).join(",")); // center false,true
+```
+
+## Pitfalls
+
+- Give the group an `aria-label`; icon-only items need their own `aria-label`.
+- Copies added before 2026-12-03: a dynamic `class` on `ToggleGroup` / `ToggleGroupItem` was read once at mount, and an item kept the group's `variant` / `size` from mount; `ToggleGroupItemReturn`'s `variant` … `orientation` were plain values (now computeds — add `.value` in custom parts).
+- In `single` mode a click on the selected item clears the value (`""`): guard it in `onValueChange` if one must stay selected.
+- **Your copy**: this file lives in your app after `sinwan-ui add toggle-group`; edit it freely. To take a registry update, run `sinwan-ui diff toggle-group` and apply what you want (`sinwan-ui add toggle-group --overwrite` replaces your edits).
+
+## Related
+
+- llms.toggle.txt, llms.button-group.txt, node_modules/sinwan-ui-core/agents/llms.controls.txt

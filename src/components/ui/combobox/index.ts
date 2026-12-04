@@ -1,3 +1,4 @@
+/** Agent docs: llms.combobox.txt (next to this file). */
 export {
   Combobox,
   ComboboxChip,

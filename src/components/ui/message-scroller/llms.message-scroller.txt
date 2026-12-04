@@ -1,0 +1,55 @@
+# sinwan-ui-registry — message-scroller
+
+> Source: src/components/ui/message-scroller/ (index.ts, message-scroller.tsx, useMessageScroller.ts) · Import: @/components/ui/message-scroller · Item: message-scroller (`sinwan-ui add message-scroller`)
+
+## Purpose
+
+A chat message list that sticks to the bottom: new messages keep it scrolled down while the user is at the bottom, stop following when they scroll up, and a "jump to latest" button appears.
+
+## API
+
+- `MessageScrollerProvider(props: MessageScrollerProviderProps)` — `{ initialStickToBottom?, children }`: the stick-to-bottom state. **Required**: every other part throws `useMessageScroller must be used within MessageScrollerProvider` without it.
+- `MessageScroller(props: MessageScrollerProps)` — `div` props; the styled layout root (`data-slot="message-scroller"`), no state.
+- `MessageScrollerViewport` — the scrolling element (`MessageScrollerViewportProps` = `div` props); `MessageScrollerContent(props: MessageScrollerContentProps)` — the list; `MessageScrollerItem(props: MessageScrollerItemProps)` — one entry (`scrollAnchor?` keeps it in place when older messages are prepended).
+- `MessageScrollerButton(props: MessageScrollerButtonProps)` — a `Button` (`secondary`, `icon-sm`) with `direction?: MessageScrollerDirection` (`"end"` = jump to latest, shown when not at the bottom; `"start"`).
+- Hooks: `useMessageScrollerRoot()` (creates the `MessageScrollerContext`: `stickToBottom`, `atBottom`, `atTop`, `scrollToBottom(behavior?)`, `viewportEl`, `contentEl`), `useMessageScroller()` (reads it), `useMessageScrollerViewport(props)` → `MessageScrollerViewportReturn`, `useMessageScrollerContent()` → `MessageScrollerContentReturn`, `useMessageScrollerButton(props)` → `MessageScrollerButtonReturn` `{ active, onClick }`, `useMessageScrollerScrollable()`, `useMessageScrollerVisibility()`.
+
+## How it works
+
+A sentinel at the end of the content and scroll events track `atBottom`; when content grows and `stickToBottom` is on, the viewport is pinned to the bottom.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { MessageScroller, MessageScrollerButton, MessageScrollerContent, MessageScrollerItem, MessageScrollerProvider, MessageScrollerViewport } from "@/components/ui/message-scroller";
+import { mount } from "sinwan/renderer";
+
+const messages = ["Hi", "Is the order ready?", "Yes!"];
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <MessageScrollerProvider>
+    <MessageScroller class="h-80">
+      <MessageScrollerViewport>
+        <MessageScrollerContent>
+          {messages.map((text) => <MessageScrollerItem>{text}</MessageScrollerItem>)}
+        </MessageScrollerContent>
+      </MessageScrollerViewport>
+      <MessageScrollerButton aria-label="Jump to latest">↓</MessageScrollerButton>
+    </MessageScroller>
+  </MessageScrollerProvider>
+), root);
+console.log(root.querySelectorAll("[data-slot=message-scroller-item]").length, root.querySelector("[data-slot=message-scroller-button]") !== null); // 3 true
+```
+
+## Pitfalls
+
+- Wrap the parts in `MessageScrollerProvider`: `MessageScroller` alone provides no state.
+- Give the scroller a height (or a flex parent with `min-h-0`); otherwise it never scrolls and never sticks.
+- Label the jump button (`aria-label`).
+- **Your copy**: this file lives in your app after `sinwan-ui add message-scroller`; edit it freely. To take a registry update, run `sinwan-ui diff message-scroller` and apply what you want (`sinwan-ui add message-scroller --overwrite` replaces your edits).
+
+## Related
+
+- llms.message.txt, llms.bubble.txt, llms.scroll-area.txt

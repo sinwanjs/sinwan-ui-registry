@@ -1,3 +1,4 @@
+/** Agent docs: llms.dropdown-menu.txt (next to this file). */
 export {
   DropdownMenu,
   DropdownMenuCheckboxItem,

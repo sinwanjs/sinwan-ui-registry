@@ -1,3 +1,4 @@
+/** Agent docs: llms.menubar.txt (next to this file). */
 import {
   inject,
   onMounted,
@@ -20,7 +21,9 @@ import {
   type FloatingStyle,
   type Placement,
 } from "sinwan-ui-core/floating";
-import { isDismissExemptPointerTarget } from "sinwan-ui-core/dismiss";
+import { usePartId } from "sinwan-ui-core/core";
+import { isDismissExemptPointerTarget, useDismissLayer } from "sinwan-ui-core/dismiss";
+import { isKeyboardClick, useMenuFocus } from "sinwan-ui-core/menu";
 import {
   createMenuSubApi,
   createMenuSubTriggerHandlers,
@@ -29,9 +32,24 @@ import {
   type MenuSubTriggerHandlers,
 } from "sinwan-ui-core/menu-sub";
 
+/** One menu of the bar, as the bar sees it (for Left / Right between menus). */
+export type MenubarEntry = {
+  id: string;
+  trigger: Signal<HTMLElement | null>;
+  /** Opens this menu with its first item focused. */
+  openWithKeyboard: () => void;
+};
+
 export type MenubarContext = {
   openMenu: Signal<string | null>;
   setOpenMenu: (id: string | null) => void;
+  /** Adds a menu; returns the function that removes it. */
+  register: (entry: MenubarEntry) => () => void;
+  /**
+   * Focuses the next (`step` 1) or previous (-1) menu's trigger, in DOM
+   * order and wrapping; `open` opens that menu too.
+   */
+  move: (fromId: string, step: 1 | -1, open: boolean) => void;
 };
 
 export type MenubarMenuContext = {
@@ -39,6 +57,10 @@ export type MenubarMenuContext = {
   open: Signal<boolean>;
   setOpen: (value: boolean) => void;
   triggerEl: Signal<HTMLElement | null>;
+  /** Id of the menu element (`aria-controls`). */
+  contentId: string;
+  /** Set when a key opened the menu: its first item gets focus. */
+  openedByKeyboard: boolean;
 };
 
 export type MenubarRadioGroupContext = {
@@ -81,7 +103,11 @@ export type MenubarSubProps = {
 
 export type MenubarTriggerReturn = {
   open: Signal<boolean>;
-  toggle: () => void;
+  /** Click handler; pass the event so a keyboard activation focuses the first item. */
+  toggle: (event?: MouseEvent) => void;
+  /** ArrowDown / ArrowUp open the menu; ArrowLeft / ArrowRight move to the neighbour trigger. */
+  onKeyDown: (event: KeyboardEvent) => void;
+  contentId: string;
   setTrigger: (element: HTMLElement | null) => void;
 };
 
@@ -96,6 +122,10 @@ export type MenubarContentReturn = {
   side: Signal<Placement>;
   style: Signal<FloatingStyle>;
   setContent: (element: HTMLElement | null) => void;
+  /** The menu element's id. */
+  id: string;
+  /** Arrow keys, Home / End, typeahead and Tab; Left / Right open the neighbour menu. */
+  onKeyDown: (event: KeyboardEvent) => void;
 };
 
 export type MenubarItemReturn = {
@@ -139,10 +169,36 @@ let menuSeq = 0;
  */
 export function useMenubarRoot(): MenubarContext {
   const openMenu = signal<string | null>(null);
+  const entries: MenubarEntry[] = [];
+  const inDomOrder = (): MenubarEntry[] =>
+    entries
+      .filter((entry) => entry.trigger.value !== null)
+      .sort((a, b) => {
+        const at = a.trigger.value;
+        const bt = b.trigger.value;
+        if (!at || !bt) return 0;
+        return at.compareDocumentPosition(bt) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+      });
   const context: MenubarContext = {
     openMenu,
     setOpenMenu: (id: string | null) => {
       openMenu.value = id;
+    },
+    register: (entry) => {
+      entries.push(entry);
+      return () => {
+        const index = entries.indexOf(entry);
+        if (index !== -1) entries.splice(index, 1);
+      };
+    },
+    move: (fromId, step, open) => {
+      const list = inDomOrder();
+      const index = list.findIndex((entry) => entry.id === fromId);
+      if (index === -1 || list.length === 0) return;
+      const next = list[(index + step + list.length) % list.length];
+      if (!next) return;
+      next.trigger.value?.focus({ preventScroll: true });
+      if (open) next.openWithKeyboard();
     },
   };
   provide(MenubarKey, context);
@@ -183,7 +239,18 @@ export function useMenubarMenuRoot(): MenubarMenuContext {
     open,
     setOpen,
     triggerEl: signal<HTMLElement | null>(null),
+    contentId: usePartId("menubar-menu"),
+    openedByKeyboard: false,
   };
+  const unregister = bar.register({
+    id,
+    trigger: context.triggerEl,
+    openWithKeyboard: () => {
+      context.openedByKeyboard = true;
+      setOpen(true);
+    },
+  });
+  onUnmounted(unregister);
   provide(MenubarMenuKey, context);
   return context;
 }
@@ -202,11 +269,38 @@ export function useMenubarMenu(consumer = "useMenubarMenu"): MenubarMenuContext 
 /**
  * Trigger toggles its menu on click (never on hover) and anchors the content.
  */
+/** The key that goes to the next menu: ArrowRight, ArrowLeft in right-to-left layouts. */
+function stepFromKey(key: string, at: Element | null): 1 | -1 | 0 {
+  const rtl = at?.closest("[dir]")?.getAttribute("dir") === "rtl";
+  if (key === (rtl ? "ArrowLeft" : "ArrowRight")) return 1;
+  if (key === (rtl ? "ArrowRight" : "ArrowLeft")) return -1;
+  return 0;
+}
+
 export function useMenubarTrigger(): MenubarTriggerReturn {
   const menu = useMenubarMenu("MenubarTrigger");
+  const bar = useMenubar("MenubarTrigger");
   return {
     open: menu.open,
-    toggle: () => menu.setOpen(!menu.open.value),
+    toggle: (event) => {
+      if (!menu.open.value) menu.openedByKeyboard = event ? isKeyboardClick(event) : false;
+      menu.setOpen(!menu.open.value);
+    },
+    onKeyDown: (event) => {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        if (menu.open.value) return;
+        menu.openedByKeyboard = true;
+        menu.setOpen(true);
+        return;
+      }
+      const target = event.currentTarget instanceof Element ? event.currentTarget : null;
+      const step = stepFromKey(event.key, target);
+      if (step === 0) return;
+      event.preventDefault();
+      bar.move(menu.id, step, menu.open.value);
+    },
+    contentId: menu.contentId,
     setTrigger: (element) => {
       menu.triggerEl.value = element;
     },
@@ -220,7 +314,15 @@ export function useMenubarContent(
   options: MenubarContentOptions,
 ): MenubarContentReturn {
   const menu = useMenubarMenu("MenubarContent");
+  const bar = useMenubar("MenubarContent");
   const contentEl = signal<HTMLElement | null>(null);
+  const focus = useMenuFocus({
+    open: () => menu.open.value,
+    content: contentEl,
+    trigger: menu.triggerEl,
+    close: () => menu.setOpen(false),
+    openedByKeyboard: () => menu.openedByKeyboard,
+  });
   const { style, side } = useAnchorPosition({
     open: menu.open,
     trigger: menu.triggerEl,
@@ -231,6 +333,8 @@ export function useMenubarContent(
     fallbackSize: { width: 180, height: 200 },
   });
 
+  // Only the topmost open layer handles Escape.
+  const layer = useDismissLayer(() => menu.open.value);
   onMounted(() => {
     function onDoc(e: MouseEvent) {
       if (!menu.open.value) return;
@@ -244,7 +348,7 @@ export function useMenubarContent(
       menu.setOpen(false);
     }
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") menu.setOpen(false);
+      if (e.key === "Escape" && menu.open.value && layer.isTop()) menu.setOpen(false);
     }
     document.addEventListener("pointerdown", onDoc);
     document.addEventListener("keydown", onKey);
@@ -261,6 +365,16 @@ export function useMenubarContent(
     style,
     setContent: (element) => {
       contentEl.value = element;
+    },
+    id: menu.contentId,
+    onKeyDown: (event) => {
+      focus.onKeyDown(event);
+      // A sub trigger takes its own ArrowRight (opens the sub) and prevents it.
+      if (event.defaultPrevented) return;
+      const step = stepFromKey(event.key, contentEl.value);
+      if (step === 0) return;
+      event.preventDefault();
+      bar.move(menu.id, step, true);
     },
   };
 }

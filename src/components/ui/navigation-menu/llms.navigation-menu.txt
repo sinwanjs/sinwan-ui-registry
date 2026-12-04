@@ -1,0 +1,118 @@
+# sinwan-ui-registry — navigation-menu
+
+> Source: src/components/ui/navigation-menu/ (index.ts, navigation-menu.tsx, useNavigationMenu.ts) · Import: @/components/ui/navigation-menu · Item: navigation-menu (`sinwan-ui add navigation-menu`)
+
+## Purpose
+
+A site header's navigation: a row of links and triggers, where a trigger opens a panel of links (on hover or click). For app actions use menubar or dropdown-menu; for an app's side navigation use sidebar.
+
+## API
+
+- `NavigationMenu({ viewport? = false, class?, children })` — a `<nav>`; with `viewport` the open panel renders inside one shared `NavigationMenuViewport` under the bar (the viewport draws the popover surface; hovering it keeps the panel open); follows the `DirectionProvider` direction; `data-pinned` while a panel was opened by click. Escape or a pointerdown outside the nav closes the open panel.
+- `NavigationMenuList` — the `<ul>`; `NavigationMenuItem({ value?, class?, children })` — an `<li>`; one item is open at a time. Leaving an item closes it after 120 ms unless it was opened by click (pinned).
+- `NavigationMenuTrigger({ class?, children })` — a `<button>` with `aria-expanded` and a chevron; hover opens its panel, click opens and pins it (click again closes).
+- `NavigationMenuContent({ class?, children })` — the panel (`data-state`): below its own trigger by default, inside the viewport with `viewport`.
+- `NavigationMenuLink({ href?, active?, onclick?, closeOnClick? = true, class?, children })` — an `<a>` when `href` is set, else a `<button>`; `active` sets `data-active` (styled) and `aria-current="page"`; a click runs `onclick`, then closes the open panel (`closeOnClick={false}` keeps it). Use `class={navigationMenuTriggerStyle()}` for a top-level link that looks like a trigger.
+- `NavigationMenuIndicator({ class? })` — an arrow shown while a panel is open; `NavigationMenuViewport({ class? })` — rendered by `NavigationMenu` when `viewport` is set (`hidden` while nothing is open).
+- `navigationMenuTriggerStyle()` — the trigger's class string (cva).
+- Hooks for custom parts:
+  - `useNavigationMenuRoot(options: NavigationMenuRootOptions)` → `NavigationMenuRootReturn` (`navigationMenu`, `pinned`, `dir`, `setNavElement`); `useNavigationMenu()` → `NavigationMenuContext` (`openItem`, `pinned`, `setOpenItem`, `closeAll`, `viewport`, `viewportEl`, `hoverControls`).
+  - `useNavigationMenuItemRoot(options: NavigationMenuItemOptions)` → `NavigationMenuItemRootReturn` (`item`, `cancelClose`, `requestClose`); `useNavigationMenuItem()` → `NavigationMenuItemContext` (`id`, `open`, `setOpen`).
+  - `useNavigationMenuTrigger()` → `NavigationMenuTriggerReturn` (`open`, `toggle`, `openOnHover`); `useNavigationMenuContent()` → `NavigationMenuContentReturn` (`open`, `detached`, `viewportEl`); `useNavigationMenuViewport()` → `NavigationMenuViewportReturn` (`open`, `setViewportEl`, `onMouseEnter`, `onMouseLeave`); `useNavigationMenuIndicator()` → `NavigationMenuIndicatorReturn`.
+  - `useNavigationMenuLink(options: NavigationMenuLinkOptions)` → `NavigationMenuLinkReturn` (`onClick`) — `options`: `{ onclick?, closeOnClick? }`; works outside a menu too (nothing to close).
+
+## How it works
+
+The root keeps the open item id (and whether a click pinned it); each item closes when another opens. Without a viewport, panels are not portaled, so Tab reaches their links right after the trigger; with `viewport`, the open panel is portaled into the viewport element at the end of the `<nav>`.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { NavigationMenu, NavigationMenuContent, NavigationMenuItem, NavigationMenuLink, NavigationMenuList, NavigationMenuTrigger, navigationMenuTriggerStyle } from "@/components/ui/navigation-menu";
+import type { SinwanNode } from "sinwan/component";
+import { mount } from "sinwan/renderer";
+import { nextTick, signal } from "sinwan/reactivity";
+
+const path = signal("/");
+const navigate = (to: string) => (path.value = to); // your router's navigate()
+
+// A client-side link: the click closes the open panel by itself.
+function PanelLink(props: { to: string; children?: SinwanNode }) {
+  return (
+    <NavigationMenuLink href={props.to} active={path.value === props.to} onclick={(event) => { event.preventDefault(); navigate(props.to); }}>
+      {props.children}
+    </NavigationMenuLink>
+  );
+}
+
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <NavigationMenu>
+    <NavigationMenuList>
+      <NavigationMenuItem>
+        <NavigationMenuTrigger>Products</NavigationMenuTrigger>
+        <NavigationMenuContent class="w-64">
+          <PanelLink to="/pos">Point of sale</PanelLink>
+          <PanelLink to="/stock">Inventory</PanelLink>
+        </NavigationMenuContent>
+      </NavigationMenuItem>
+      <NavigationMenuItem>
+        <NavigationMenuLink href="/pricing" active={path.value === "/pricing"} class={navigationMenuTriggerStyle()}>Pricing</NavigationMenuLink>
+      </NavigationMenuItem>
+    </NavigationMenuList>
+  </NavigationMenu>
+), root);
+
+const trigger = root.querySelector<HTMLElement>("[data-slot=navigation-menu-trigger]")!;
+trigger.click();
+await nextTick();
+console.log(trigger.getAttribute("aria-expanded"), root.querySelectorAll("[data-slot=navigation-menu-content] a").length); // true 2
+
+root.querySelector<HTMLElement>("a[href='/pos']")!.click();
+await new Promise((resolve) => setTimeout(resolve, 250));
+console.log(path.value, trigger.getAttribute("aria-expanded")); // /pos false
+
+navigate("/pricing");
+await nextTick();
+const pricing = root.querySelector("a[href='/pricing']")!;
+console.log(pricing.hasAttribute("data-active"), pricing.getAttribute("aria-current")); // true page
+```
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+// viewport: the open panel renders in the shared viewport under the bar.
+import { NavigationMenu, NavigationMenuContent, NavigationMenuItem, NavigationMenuLink, NavigationMenuList, NavigationMenuTrigger } from "@/components/ui/navigation-menu";
+import { mount } from "sinwan/renderer";
+import { nextTick } from "sinwan/reactivity";
+
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <NavigationMenu viewport>
+    <NavigationMenuList>
+      <NavigationMenuItem>
+        <NavigationMenuTrigger>Docs</NavigationMenuTrigger>
+        <NavigationMenuContent class="w-72"><NavigationMenuLink href="#start">Getting started</NavigationMenuLink></NavigationMenuContent>
+      </NavigationMenuItem>
+    </NavigationMenuList>
+  </NavigationMenu>
+), root);
+root.querySelector<HTMLElement>("[data-slot=navigation-menu-trigger]")!.click();
+await nextTick();
+const panel = root.querySelector("[data-slot=navigation-menu-content]")!;
+console.log(panel.closest("[data-slot=navigation-menu-viewport]") !== null, panel.closest("li")); // true null
+```
+
+## Pitfalls
+
+- With `viewport`, Tab reaches the open panel's links after the last trigger (the viewport ends the `<nav>`); without it, right after their trigger.
+- Copies added before 2026-12-03: `NavigationMenuLink` copied its props at mount (`active={path.value === …}` never updated; the "pass the path as an argument" workaround can go) and set no `aria-current`, a link click did not close the panel (the `closeAll()` call in `onclick` can go), and `viewport` rendered an empty box while the panel stayed in its item.
+- No Arrow-key movement between triggers or links (Tab works, panels are inline). Escape closes the panel but leaves focus where it was; if it was inside the panel, focus drops to `<body>`.
+- Hover opening is for mouse users; touch and keyboard users open panels with a click / Enter, which pins them until clicked again or dismissed.
+- **Your copy**: this file lives in your app after `sinwan-ui add navigation-menu`; edit it freely. To take a registry update, run `sinwan-ui diff navigation-menu` and apply what you want (`sinwan-ui add navigation-menu --overwrite` replaces your edits).
+
+## Related
+
+- llms.menubar.txt, llms.dropdown-menu.txt, llms.direction.txt, node_modules/sinwan-router/agents/llms.link-nav.txt (router links and navigate)

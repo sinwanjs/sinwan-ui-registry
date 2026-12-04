@@ -1,3 +1,4 @@
+/** Agent docs: llms.input-group.txt (next to this file). */
 import type { SinwanNode } from "sinwan/component";
 import { cva, type VariantProps } from "class-variance-authority";
 
@@ -71,7 +72,7 @@ function InputGroupAddon({
         const target = e.target as HTMLElement;
         if (target.closest("button")) return;
         const parent = (e.currentTarget as HTMLElement).parentElement;
-        parent?.querySelector("input")?.focus();
+        parent?.querySelector<HTMLElement>("input, textarea")?.focus();
       }}
       {...props}
     />

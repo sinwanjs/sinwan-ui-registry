@@ -1,3 +1,4 @@
+/** Agent docs: llms.data-table.txt (next to this file). */
 import { cc, type SinwanNode } from "sinwan/component";
 import { ArrowDown, ArrowUp, ChevronsUpDown, EyeOff } from "lucide";
 import type { RowData } from "@tanstack/table-core";
@@ -20,8 +21,9 @@ import {
 } from "./useDataTable";
 
 const DataTableColumnHeaderHost = cc<DataTableColumnHeaderHostProps>(
-  ({ column, title, class: className }) => {
-    const header = useDataTableColumnHeader(column);
+  (props) => {
+    const { column, title, class: className } = props;
+    const header = useDataTableColumnHeader(column, () => props.labels);
     if (!header.canSort) {
       return (
         <div class={cn("text-sm font-medium", className)} data-slot="data-table-column-title">
@@ -51,18 +53,18 @@ const DataTableColumnHeaderHost = cc<DataTableColumnHeaderHostProps>(
           <DropdownMenuContent align="start">
             <DropdownMenuItem onclick={header.sortAscending}>
               <Icon icon={ArrowUp} class="size-4" />
-              Asc
+              {header.labels().sortAscending}
             </DropdownMenuItem>
             <DropdownMenuItem onclick={header.sortDescending}>
               <Icon icon={ArrowDown} class="size-4" />
-              Desc
+              {header.labels().sortDescending}
             </DropdownMenuItem>
             {header.canHide ? (
               <>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onclick={header.hide}>
                   <Icon icon={EyeOff} class="size-4" />
-                  Hide
+                  {header.labels().hide}
                 </DropdownMenuItem>
               </>
             ) : null}
@@ -81,6 +83,7 @@ export function DataTableColumnHeader<TData extends RowData, TValue>(
       column={props.column as DataTableColumn}
       title={props.title}
       class={props.class}
+      labels={props.labels}
     />
   );
 }

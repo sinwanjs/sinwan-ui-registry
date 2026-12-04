@@ -1,3 +1,4 @@
+/** Agent docs: llms.context-menu.txt (next to this file). */
 export {
   ContextMenu,
   ContextMenuCheckboxItem,

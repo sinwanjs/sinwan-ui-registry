@@ -1,3 +1,4 @@
+/** Agent docs: llms.kbd.txt (next to this file). */
 import { cn } from "../../lib/utils";
 
 function Kbd({ class: className, ...props }: JSX.IntrinsicElements["kbd"]) {

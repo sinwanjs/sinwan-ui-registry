@@ -1,3 +1,4 @@
+/** Agent docs: llms.drawer.txt (next to this file). */
 export {
   Drawer,
   DrawerClose,

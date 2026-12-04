@@ -1,0 +1,53 @@
+# sinwan-ui-registry — input-group
+
+> Source: src/components/ui/input-group.tsx · Import: @/components/ui/input-group · Item: input-group (`sinwan-ui add input-group`)
+
+## Purpose
+
+An input (or textarea) with attached addons: an icon, a prefix/suffix text ("https://", "MAD"), a button (clear, copy, send), on either side or above/below. The group draws one border and focus ring around everything.
+
+## API
+
+- `InputGroup(props)` — `div` props; `<div role="group" data-slot="input-group">`.
+- `InputGroupAddon(props)` — `div` props + `{ align?: "inline-start" | "inline-end" | "block-start" | "block-end" }` (default `inline-start`); clicking it (outside a button) focuses the group's `<input>`.
+- `InputGroupInput` / `InputGroupTextarea` — `Input`/`Textarea` without their own border (`data-slot="input-group-control"`).
+- `InputGroupText` — muted text inside an addon.
+- `InputGroupButton(props)` — a small `Button` (`type="button"`, `variant="ghost"` by default) with `size?: "xs" | "sm" | "icon-xs" | "icon-sm"`.
+
+## How it works
+
+Styled elements; the group styles its children through `has-[…]` and `data-slot` selectors (focus ring when the control is focused, invalid state from `aria-invalid`).
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
+import { mount } from "sinwan/renderer";
+import { signal } from "sinwan/reactivity";
+
+const site = signal("example.com");
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <InputGroup>
+    <InputGroupAddon><InputGroupText>https://</InputGroupText></InputGroupAddon>
+    <InputGroupInput value={site.value} oninput={(event) => (site.value = (event.target as HTMLInputElement).value)} />
+    <InputGroupAddon align="inline-end"><InputGroupButton size="icon-xs" aria-label="Clear" onclick={() => (site.value = "")}>×</InputGroupButton></InputGroupAddon>
+  </InputGroup>
+), root);
+(root.querySelector("[data-slot=input-group-addon] span") as HTMLElement).click();
+console.log(document.activeElement === root.querySelector("input")); // true
+root.querySelector("button")!.click();
+console.log(JSON.stringify(site.value), root.querySelector("button")?.getAttribute("type")); // "" button
+```
+
+## Pitfalls
+
+- Clicking an addon focuses the group's `<input>` or `<textarea>`. Copies added before 2026-12-03: only an `<input>` (an addon next to `InputGroupTextarea` did nothing).
+- Icon-only `InputGroupButton`s need an `aria-label`.
+- **Your copy**: this file lives in your app after `sinwan-ui add input-group`; edit it freely. To take a registry update, run `sinwan-ui diff input-group` and apply what you want (`sinwan-ui add input-group --overwrite` replaces your edits).
+
+## Related
+
+- llms.input.txt, llms.textarea.txt, llms.button.txt, llms.button-group.txt

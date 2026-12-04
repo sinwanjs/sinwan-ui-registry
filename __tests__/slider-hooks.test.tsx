@@ -27,14 +27,20 @@ describe("useSlider", () => {
     expect(slider.primary.value).toBe(10);
     expect(slider.percent.value).toBe(20);
 
+    // commit sets the first value and keeps the others (before the
+    // multi-thumb fix it dropped them); the first stays at or below the second.
     slider.commit(13);
-    expect(slider.values.value).toEqual([15]);
+    expect(slider.values.value).toEqual([15, 20]);
     expect(slider.percent.value).toBe(30);
 
     slider.commit(15);
     slider.commit(999);
-    expect(slider.values.value).toEqual([50]);
-    expect(changes).toEqual([[15], [15], [50]]);
+    expect(slider.values.value).toEqual([20, 20]);
+    expect(changes).toEqual([[15, 20], [15, 20], [20, 20]]);
+    expect(slider.commitAt(1, 999)).toBe(50);
+    expect(slider.values.value).toEqual([20, 50]);
+    expect(slider.rangeStart.value).toBe(40);
+    expect(slider.rangeEnd.value).toBe(100);
   });
 
   test("controlled values follow props and ignore local commits", () => {

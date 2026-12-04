@@ -1,6 +1,8 @@
+/** Agent docs: llms.calendar.txt (next to this file). */
 import {
   computed,
   signal,
+  untrack,
   type Computed,
   type Signal,
 } from "sinwan/reactivity";
@@ -32,7 +34,10 @@ export type CalendarProps = {
   selected?: Date | Date[] | DateRange;
   onSelect?: (value?: Date | Date[] | DateRange) => void;
   mode?: CalendarMode;
+  /** Controls the first shown month (pair with `onMonthChange`). */
   month?: Date;
+  /** The first shown month when `month` is not set (default: today's month). */
+  defaultMonth?: Date;
   onMonthChange?: (month: Date) => void;
   numberOfMonths?: number;
   captionLayout?: "label" | "dropdown";
@@ -91,7 +96,8 @@ export type UseCalendarReturn = {
   dir: CalendarProps["dir"];
   class: string | undefined;
   renderDay: CalendarProps["renderDay"];
-  monthList: Date[];
+  /** The shown months (follows navigation, the dropdowns and a controlled `month`). */
+  monthList: Computed<Date[]>;
   setMonth: (next: Date) => void;
   goToPreviousMonth: () => void;
   goToNextMonth: () => void;
@@ -109,6 +115,22 @@ export type UseCalendarReturn = {
   formatDayLabel: (date: Date) => string;
   formatWeekNumber: (date: Date) => string;
   formatDataDay: (date: Date) => string;
+  /** The full date for a day button's `aria-label` ("Monday, January 15, 2024"). */
+  formatFullDate: (date: Date) => string;
+  /** `YYYY-MM-DD` (local), the day button's `data-date`. */
+  isoDate: (date: Date) => string;
+  /** The `data-date` of the one day in the Tab order (roving tabindex). */
+  tabbableDate: Computed<string>;
+  /** The calendar root element (where day buttons are looked up to focus). */
+  rootEl: Signal<HTMLElement | null>;
+  /**
+   * Keyboard on a day button: Arrow keys move a day / a week (mirrored in
+   * RTL), Home / End the week's start / end, PageUp / PageDown a month
+   * (with Shift a year). The month follows; focus moves to the new day.
+   */
+  onDayKeyDown: (event: KeyboardEvent, date: Date) => void;
+  /** Click on a day: picks it and keeps focus on it after the grid re-renders. */
+  onDayClick: (date: Date) => void;
   isGregory: boolean;
 };
 
@@ -268,6 +290,12 @@ function daysInCalendarMonth(start: Date, calendar: string): number {
   return count;
 }
 
+/** `YYYY-MM-DD` in local time. */
+function isoDate(date: Date): string {
+  const pad = (value: number, size = 2) => String(value).padStart(size, "0");
+  return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 function cellKey(prefix: string, date: Date): string {
   return `${prefix}-${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
 }
@@ -403,6 +431,7 @@ export function useCalendar(props: CalendarProps): UseCalendarReturn {
       ? props.calendar
       : "gregory";
   const today = zonedToday(props.timeZone);
+  const gregoryCalendar = isGregory(calendar);
   const selectedLocal = signal<Date | Date[] | DateRange | undefined>(
     undefined,
   );
@@ -413,8 +442,9 @@ export function useCalendar(props: CalendarProps): UseCalendarReturn {
   };
 
   const fallbackMonth = startOfCalendarMonth(today, calendar);
+  const initialMonth = props.month ?? props.defaultMonth;
   const viewMonthLocal = signal(
-    props.month ? startOfCalendarMonth(props.month, calendar) : fallbackMonth,
+    initialMonth ? startOfCalendarMonth(initialMonth, calendar) : fallbackMonth,
   );
   const viewMonth =
     "month" in props
@@ -438,6 +468,7 @@ export function useCalendar(props: CalendarProps): UseCalendarReturn {
   };
 
   const pick = (date: Date) => {
+    if (isDisabled(date, props.disabled)) return;
     if (mode === "range") {
       commit(nextRange(asRange(selected.value), date));
       return;
@@ -450,17 +481,157 @@ export function useCalendar(props: CalendarProps): UseCalendarReturn {
     commit(sameDay(current, date) ? undefined : startOfDay(date));
   };
 
-  const monthList = Array.from({ length: numberOfMonths }, (_, index) =>
-    addCalendarMonths(viewMonth.value, index, calendar),
+  const monthList = computed(() =>
+    Array.from({ length: numberOfMonths }, (_, index) =>
+      addCalendarMonths(viewMonth.value, index, calendar),
+    ),
   );
 
-  const yearNow = isGregory(calendar)
+  // ─── Keyboard: roving tabindex over the day buttons ───────────
+  const rootEl = signal<HTMLElement | null>(null);
+  const focusedDate = signal<Date | null>(null);
+  const dayOf = (date: Date) =>
+    gregoryCalendar ? date.getDate() : calendarParts(date, calendar).day;
+  const visibleMonthIndex = (date: Date): number => {
+    const start = startOfCalendarMonth(date, calendar).getTime();
+    return untrack(() => monthList.value).findIndex((month) => month.getTime() === start);
+  };
+  const isShown = (date: Date | undefined): date is Date => {
+    if (!date) return false;
+    const start = startOfCalendarMonth(date, calendar).getTime();
+    return monthList.value.some((month) => month.getTime() === start);
+  };
+  const firstSelected = (): Date | undefined => {
+    const value = selected.value;
+    if (value instanceof Date) return value;
+    if (Array.isArray(value)) return value.find((entry) => isShown(entry));
+    return value?.from;
+  };
+  const tabbableDate = computed(() => {
+    const focused = focusedDate.value;
+    if (isShown(focused ?? undefined) && focused) return isoDate(focused);
+    const chosen = firstSelected();
+    if (isShown(chosen)) return isoDate(chosen);
+    if (isShown(today)) return isoDate(today);
+    return isoDate(monthList.value[0] ?? fallbackMonth);
+  });
+
+  const dayButton = (date: Date): HTMLElement | undefined => {
+    const root = untrack(() => rootEl.value);
+    if (!root) return undefined;
+    const matches = Array.from(
+      root.querySelectorAll<HTMLElement>(`[data-date="${isoDate(date)}"]`),
+    );
+    return matches.find((el) => el.closest("[data-outside]") === null) ?? matches[0];
+  };
+
+  /**
+   * Focuses the day button for `date`: now when the grid already shows it,
+   * otherwise once the grid has re-rendered.
+   */
+  const focusDay = (date: Date, now: boolean, attempt = 0) => {
+    const button = now ? dayButton(date) : undefined;
+    if (button) {
+      button.focus({ preventScroll: true });
+      return;
+    }
+    queueMicrotask(() => {
+      const later = dayButton(date);
+      if (later) later.focus({ preventScroll: true });
+      else if (attempt < 3) setTimeout(() => focusDay(date, false, attempt + 1), 0);
+    });
+  };
+
+  const moveFocusTo = (target: Date, step: number) => {
+    let next = target;
+    // Disabled days cannot take focus: keep going in the same direction.
+    for (let guard = 0; guard < 366 && isDisabled(next, props.disabled); guard++) {
+      next = addDays(next, step);
+    }
+    const months = untrack(() => monthList.value);
+    const shown = visibleMonthIndex(next) !== -1;
+    if (!shown && months.length > 0) {
+      const first = months[0]!;
+      const before = next.getTime() < first.getTime();
+      setMonth(
+        before
+          ? startOfCalendarMonth(next, calendar)
+          : addCalendarMonths(startOfCalendarMonth(next, calendar), 1 - months.length, calendar),
+      );
+    }
+    focusedDate.value = next;
+    focusDay(next, shown);
+  };
+
+  const shiftMonths = (date: Date, count: number): Date => {
+    const start = addCalendarMonths(startOfCalendarMonth(date, calendar), count, calendar);
+    const length = daysInCalendarMonth(start, calendar);
+    return addDays(start, Math.min(dayOf(date), length) - 1);
+  };
+
+  const onDayKeyDown = (event: KeyboardEvent, date: Date) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const rtl =
+      props.dir === "rtl" ||
+      (props.dir === undefined &&
+        untrack(() => rootEl.value)?.closest("[dir]")?.getAttribute("dir") === "rtl");
+    const weekday = (date.getDay() - weekStartsOn + 7) % 7;
+    let target: Date | null = null;
+    let step = 1;
+    switch (event.key) {
+      case "ArrowLeft":
+        step = rtl ? 1 : -1;
+        target = addDays(date, step);
+        break;
+      case "ArrowRight":
+        step = rtl ? -1 : 1;
+        target = addDays(date, step);
+        break;
+      case "ArrowUp":
+        step = -1;
+        target = addDays(date, -7);
+        break;
+      case "ArrowDown":
+        target = addDays(date, 7);
+        break;
+      case "Home":
+        target = addDays(date, -weekday);
+        break;
+      case "End":
+        step = -1;
+        target = addDays(date, 6 - weekday);
+        break;
+      case "PageUp":
+        step = -1;
+        target = shiftMonths(date, event.shiftKey ? -12 : -1);
+        break;
+      case "PageDown":
+        target = shiftMonths(date, event.shiftKey ? 12 : 1);
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    moveFocusTo(target, step);
+  };
+
+  const onDayClick = (date: Date) => {
+    const root = untrack(() => rootEl.value);
+    const active = document.activeElement;
+    const focusInside = root !== null && active !== null && root.contains(active);
+    pick(date);
+    focusedDate.value = startOfDay(date);
+    // Picking re-renders the grid; keep focus on the picked day.
+    if (focusInside) focusDay(date, false);
+  };
+
+  const yearNow = gregoryCalendar
     ? today.getFullYear()
     : calendarParts(today, calendar).year;
   const fromYear = props.fromYear ?? yearNow - 10;
   const toYear = props.toYear ?? yearNow + 10;
   const captionLayout = props.captionLayout ?? "label";
-  const gregory = isGregory(calendar);
+  const gregory = gregoryCalendar;
 
   const goToPreviousMonth = () => {
     setMonth(addCalendarMonths(viewMonth.value, -1, calendar));
@@ -620,6 +791,19 @@ export function useCalendar(props: CalendarProps): UseCalendarReturn {
       date.toLocaleDateString(code, {
         ...formatCalendarOptions(calendar),
       }),
+    formatFullDate: (date) =>
+      date.toLocaleDateString(code, {
+        ...formatCalendarOptions(calendar),
+        weekday: "long",
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      }),
+    isoDate,
+    tabbableDate,
+    rootEl,
+    onDayKeyDown,
+    onDayClick,
     isGregory: gregory,
   };
 }

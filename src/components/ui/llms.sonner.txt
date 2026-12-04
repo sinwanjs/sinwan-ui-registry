@@ -1,0 +1,51 @@
+# sinwan-ui-registry — sonner
+
+> Source: src/components/ui/sonner.tsx · Import: @/components/ui/sonner · Item: sonner (`sinwan-ui add sonner`)
+
+## Purpose
+
+Toast notifications ("Invoice sent", "Upload failed"): call `toast(...)` from anywhere (handlers, stores, after a request); one `Toaster` mounted near the root renders them in a corner, typed (success, error, info, warning, loading), auto-dismissed.
+
+## API
+
+- `toast(input: ToastInput): string` — shows a toast, returns its id. `ToastInput` = a title string, or `{ title, description?, type?: ToastType, duration? = 4000, id? }`. Reusing an `id` replaces that toast.
+- `toast.success`, `toast.error`, `toast.info`, `toast.warning` — the same with a type; `toast.loading(input)` — stays until replaced or dismissed (duration 0); `toast.dismiss(id?)` — one toast, or all.
+- `ToastType` — `"default" | "success" | "error" | "info" | "warning" | "loading"`; `ToastItem` — a toast as stored (`{ id, title, description?, type, duration }`).
+- `Toaster(props: ToasterProps)` — `{ position?: "top-left" | "top-right" | "bottom-left" | "bottom-right" | "top-center" | "bottom-center" = "bottom-right", class? }`; portaled list of `data-slot="toast"` items (`data-type`, `role="status"`, a dismiss button). Follows the theme (`data-theme`) when a sinwan-ui-core `ThemeProvider` is present.
+
+## How it works
+
+The toasts live in a module-level store (an array, timers and listeners); `toast()` updates it and notifies each mounted `Toaster`, which mirrors it in a signal. A toast with `duration > 0` (and not `loading`) is removed after its duration.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Toaster, toast } from "@/components/ui/sonner";
+import { mount } from "sinwan/renderer";
+import { nextTick } from "sinwan/reactivity";
+
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => <Toaster position="top-center" />, root);
+const id = toast.loading("Sending invoice…");
+await nextTick();
+toast.success({ id, title: "Invoice sent", description: "INV-42 to ana@example.com", duration: 2000 });
+await nextTick();
+const items = document.querySelectorAll("[data-slot=toast]");
+console.log(items.length, items[0]?.getAttribute("data-type"), items[0]?.querySelector("[data-slot=toast-title]")?.textContent); // 1 success Invoice sent
+toast.dismiss();
+await nextTick();
+console.log(document.querySelectorAll("[data-slot=toast]").length); // 0
+```
+
+## Pitfalls
+
+- Mount exactly one `Toaster`: every mounted toaster shows every toast.
+- The store is module state: on a server, toasts would be shared by all requests. Call `toast()` only in the browser (event handlers, effects).
+- Errors use `role="status"` like the others (polite): for an error the user must act on, show an `Alert` too.
+- **Your copy**: this file lives in your app after `sinwan-ui add sonner`; edit it freely. To take a registry update, run `sinwan-ui diff sonner` and apply what you want (`sinwan-ui add sonner --overwrite` replaces your edits).
+
+## Related
+
+- llms.alert.txt, node_modules/sinwan-ui-core/agents/llms.theme.txt

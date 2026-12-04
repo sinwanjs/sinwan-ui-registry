@@ -1,3 +1,4 @@
+/** Agent docs: llms.menubar.txt (next to this file). */
 import { cc, type SinwanNode } from "sinwan/component";
 import { Show } from "sinwan/control-flow";
 import { Check, ChevronRight } from "lucide";
@@ -95,12 +96,16 @@ function MenubarTrigger({ class: className, children }: MenubarTriggerProps) {
     <button
       type="button"
       data-slot="menubar-trigger"
+      role="menuitem"
+      aria-haspopup="menu"
       aria-expanded={trigger.open.value}
+      aria-controls={trigger.open.value ? trigger.contentId : undefined}
       class={cn(
         "flex items-center rounded-sm px-1.5 py-[2px] text-sm font-medium outline-hidden select-none hover:bg-muted aria-expanded:bg-muted",
         className,
       )}
       onclick={trigger.toggle}
+      onkeydown={trigger.onKeyDown}
       ref={trigger.setTrigger}
     >
       {children}
@@ -129,11 +134,14 @@ function MenubarContent({
       <UiPortal>
         <div
           data-slot="menubar-content"
+          id={content.id}
           data-state={content.state.value}
           data-side={content.side.value}
           role="menu"
+          tabIndex={-1}
+          onkeydown={content.onKeyDown}
           class={cn(
-            "z-50 min-w-36 overflow-hidden rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-200 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-closed:!fill-mode-forwards",
+            "z-50 min-w-36 overflow-hidden rounded-lg bg-popover p-1 outline-none text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-200 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-closed:!fill-mode-forwards",
             className,
           )}
           style={content.style.value}
@@ -344,7 +352,7 @@ function MenubarSubContent({
       api={useMenubarSub("MenubarSubContent")}
       slot="menubar-sub-content"
       class={cn(
-        "z-50 min-w-[96px] overflow-hidden rounded-lg bg-popover p-1 text-popover-foreground shadow-lg ring-1 ring-foreground/10 duration-200 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-closed:!fill-mode-forwards",
+        "z-50 min-w-[96px] overflow-hidden rounded-lg bg-popover p-1 outline-none text-popover-foreground shadow-lg ring-1 ring-foreground/10 duration-200 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-closed:!fill-mode-forwards",
         className,
       )}
     >

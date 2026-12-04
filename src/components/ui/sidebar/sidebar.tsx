@@ -1,4 +1,5 @@
-import { cc, type SinwanNode } from "sinwan/component";
+/** Agent docs: llms.sidebar.txt (next to this file). */
+import { cc, getRawProps, type SinwanNode } from "sinwan/component";
 import { Show } from "sinwan/control-flow";
 import { cva, type VariantProps } from "class-variance-authority";
 import { PanelLeft } from "lucide";
@@ -179,6 +180,7 @@ export const SidebarTrigger = cc<SidebarTriggerProps>((props) => {
       variant="ghost"
       size="icon-sm"
       class={cn(props.class)}
+      aria-expanded={trigger.expanded.value ? "true" : "false"}
       onclick={trigger.onClick}
       {...trigger.rest}
     >
@@ -326,61 +328,74 @@ export function SidebarGroup({
   );
 }
 
-export function SidebarGroupLabel({
-  class: className,
-  asChild = false,
-  children,
-  ...props
-}: JSX.IntrinsicElements["div"] & {
-  asChild?: boolean;
-  children?: SinwanNode;
-}) {
-  const shared = {
-    "data-slot": "sidebar-group-label",
-    "data-sidebar": "group-label",
-    class: cn(
-      "flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium text-sidebar-foreground/70 ring-sidebar-ring outline-hidden transition-[margin,opacity] duration-200 ease-linear group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:opacity-0 focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0",
-      className,
-    ),
-    ...props,
-  };
+const sidebarGroupLabelClass =
+  "flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium text-sidebar-foreground/70 ring-sidebar-ring outline-hidden transition-[margin,opacity] duration-200 ease-linear group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:opacity-0 focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0";
 
-  if (asChild) {
-    return <Slot {...shared}>{children}</Slot>;
+export const SidebarGroupLabel = cc(function SidebarGroupLabel(
+  props: JSX.IntrinsicElements["div"] & {
+    asChild?: boolean;
+    children?: SinwanNode;
+  },
+) {
+  const { class: _class, asChild: _asChild, children: _children, ...rest } = getRawProps(props);
+  if (props.asChild) {
+    return (
+      <Slot
+        data-slot="sidebar-group-label"
+        data-sidebar="group-label"
+        class={cn(sidebarGroupLabelClass, props.class)}
+        {...rest}
+      >
+        {props.children}
+      </Slot>
+    );
   }
-
-  return <div {...shared}>{children}</div>;
-}
-
-export function SidebarGroupAction({
-  class: className,
-  asChild = false,
-  children,
-  ...props
-}: JSX.IntrinsicElements["button"] & {
-  asChild?: boolean;
-  children?: SinwanNode;
-}) {
-  const shared = {
-    "data-slot": "sidebar-group-action",
-    "data-sidebar": "group-action",
-    class: cn(
-      "absolute top-3.5 end-3 flex aspect-square w-5 items-center justify-center rounded-md p-0 text-sidebar-foreground ring-sidebar-ring outline-hidden transition-transform group-data-[collapsible=icon]:hidden after:absolute after:-inset-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 md:after:hidden [&>svg]:size-4 [&>svg]:shrink-0",
-      className,
-    ),
-    ...props,
-  };
-
-  if (asChild) {
-    return <Slot {...shared}>{children}</Slot>;
-  }
-
   return (
-    <button type="button" {...shared}>
-      {children}
+    <div
+      data-slot="sidebar-group-label"
+      data-sidebar="group-label"
+      class={cn(sidebarGroupLabelClass, props.class)}
+      {...rest}
+    >
+      {props.children}
+    </div>
+  );
+});
+
+const sidebarGroupActionClass =
+  "absolute top-3.5 end-3 flex aspect-square w-5 items-center justify-center rounded-md p-0 text-sidebar-foreground ring-sidebar-ring outline-hidden transition-transform group-data-[collapsible=icon]:hidden after:absolute after:-inset-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 md:after:hidden [&>svg]:size-4 [&>svg]:shrink-0";
+
+export const SidebarGroupAction = cc(function SidebarGroupAction(
+  props: JSX.IntrinsicElements["button"] & {
+    asChild?: boolean;
+    children?: SinwanNode;
+  },
+) {
+  const { class: _class, asChild: _asChild, children: _children, ...rest } = getRawProps(props);
+  if (props.asChild) {
+    return (
+      <Slot
+        data-slot="sidebar-group-action"
+        data-sidebar="group-action"
+        class={cn(sidebarGroupActionClass, props.class)}
+        {...rest}
+      >
+        {props.children}
+      </Slot>
+    );
+  }
+  return (
+    <button
+      type="button"
+      data-slot="sidebar-group-action"
+      data-sidebar="group-action"
+      class={cn(sidebarGroupActionClass, props.class)}
+      {...rest}
+    >
+      {props.children}
     </button>
   );
-}
+});
 
 export function SidebarGroupContent({
   class: className,
@@ -455,34 +470,50 @@ export type SidebarMenuButtonProps = JSX.IntrinsicElements["button"] & {
 
 export const SidebarMenuButton = cc<SidebarMenuButtonProps>((props) => {
   const {
-    asChild = false,
-    isActive: _isActiveIgnored,
-    variant = "default",
-    size = "default",
+    asChild: _asChild,
+    isActive: _isActive,
+    variant: _variant,
+    size: _size,
     tooltip: _tooltip,
-    class: className,
-    children,
-    onclick,
+    class: _class,
+    children: _children,
+    onclick: _onclick,
     ...rest
-  } = props;
+  } = getRawProps(props);
   const menu = useSidebarMenuButton(props);
 
-  const shared = {
-    "data-slot": "sidebar-menu-button",
-    "data-sidebar": "menu-button",
-    "data-size": size,
-    "data-active": () => (menu.active.value ? "" : undefined),
-    class: cn(sidebarMenuButtonVariants({ variant, size }), className),
-    ...rest,
-  };
-
-  const button = asChild ? (
-    <Slot {...shared} onclick={onclick}>
-      {children}
+  const button = props.asChild ? (
+    <Slot
+      data-slot="sidebar-menu-button"
+      data-sidebar="menu-button"
+      data-size={props.size ?? "default"}
+      data-active={menu.active.value ? "" : undefined}
+      aria-current={menu.active.value ? "page" : undefined}
+      class={cn(
+        sidebarMenuButtonVariants({ variant: props.variant ?? "default", size: props.size ?? "default" }),
+        props.class,
+      )}
+      {...rest}
+      onclick={props.onclick}
+    >
+      {props.children}
     </Slot>
   ) : (
-    <button type="button" {...shared} onclick={onclick}>
-      {children}
+    <button
+      type="button"
+      data-slot="sidebar-menu-button"
+      data-sidebar="menu-button"
+      data-size={props.size ?? "default"}
+      data-active={menu.active.value ? "" : undefined}
+      aria-current={menu.active.value ? "page" : undefined}
+      class={cn(
+        sidebarMenuButtonVariants({ variant: props.variant ?? "default", size: props.size ?? "default" }),
+        props.class,
+      )}
+      {...rest}
+      onclick={props.onclick}
+    >
+      {props.children}
     </button>
   );
 
@@ -501,39 +532,57 @@ export const SidebarMenuButton = cc<SidebarMenuButtonProps>((props) => {
   );
 });
 
-export function SidebarMenuAction({
-  class: className,
-  asChild = false,
-  showOnHover = false,
-  children,
-  ...props
-}: JSX.IntrinsicElements["button"] & {
-  asChild?: boolean;
-  showOnHover?: boolean;
-  children?: SinwanNode;
-}) {
-  const shared = {
-    "data-slot": "sidebar-menu-action",
-    "data-sidebar": "menu-action",
-    class: cn(
-      "absolute top-1.5 end-1 flex aspect-square w-5 items-center justify-center rounded-md p-0 text-sidebar-foreground ring-sidebar-ring outline-hidden transition-transform group-data-[collapsible=icon]:hidden peer-hover/menu-button:text-sidebar-accent-foreground peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-2.5 peer-data-[size=sm]/menu-button:top-1 after:absolute after:-inset-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 md:after:hidden [&>svg]:size-4 [&>svg]:shrink-0",
-      showOnHover &&
-        "group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 peer-data-active/menu-button:text-sidebar-accent-foreground aria-expanded:opacity-100 md:opacity-0",
-      className,
-    ),
-    ...props,
-  };
+const sidebarMenuActionClass =
+  "absolute top-1.5 end-1 flex aspect-square w-5 items-center justify-center rounded-md p-0 text-sidebar-foreground ring-sidebar-ring outline-hidden transition-transform group-data-[collapsible=icon]:hidden peer-hover/menu-button:text-sidebar-accent-foreground peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-2.5 peer-data-[size=sm]/menu-button:top-1 after:absolute after:-inset-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 md:after:hidden [&>svg]:size-4 [&>svg]:shrink-0";
+const sidebarMenuActionHoverClass =
+  "group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 peer-data-active/menu-button:text-sidebar-accent-foreground aria-expanded:opacity-100 md:opacity-0";
 
-  if (asChild) {
-    return <Slot {...shared}>{children}</Slot>;
+export const SidebarMenuAction = cc(function SidebarMenuAction(
+  props: JSX.IntrinsicElements["button"] & {
+    asChild?: boolean;
+    showOnHover?: boolean;
+    children?: SinwanNode;
+  },
+) {
+  const {
+    class: _class,
+    asChild: _asChild,
+    showOnHover: _showOnHover,
+    children: _children,
+    ...rest
+  } = getRawProps(props);
+  if (props.asChild) {
+    return (
+      <Slot
+        data-slot="sidebar-menu-action"
+        data-sidebar="menu-action"
+        class={cn(
+          sidebarMenuActionClass,
+          props.showOnHover && sidebarMenuActionHoverClass,
+          props.class,
+        )}
+        {...rest}
+      >
+        {props.children}
+      </Slot>
+    );
   }
-
   return (
-    <button type="button" {...shared}>
-      {children}
+    <button
+      type="button"
+      data-slot="sidebar-menu-action"
+      data-sidebar="menu-action"
+      class={cn(
+        sidebarMenuActionClass,
+        props.showOnHover && sidebarMenuActionHoverClass,
+        props.class,
+      )}
+      {...rest}
+    >
+      {props.children}
     </button>
   );
-}
+});
 
 export function SidebarMenuBadge({
   class: className,
@@ -614,34 +663,51 @@ export function SidebarMenuSubItem({
   );
 }
 
-export function SidebarMenuSubButton({
-  class: className,
-  asChild = false,
-  size = "md",
-  isActive = false,
-  children,
-  ...props
-}: JSX.IntrinsicElements["a"] & {
-  asChild?: boolean;
-  size?: "sm" | "md";
-  isActive?: boolean;
-  children?: SinwanNode;
-}) {
-  const shared = {
-    "data-slot": "sidebar-menu-sub-button",
-    "data-sidebar": "menu-sub-button",
-    "data-size": size,
-    "data-active": isActive ? "" : undefined,
-    class: cn(
-      "flex h-7 min-w-0 -translate-x-px rtl:translate-x-px items-center gap-2 overflow-hidden rounded-md px-2 text-sidebar-foreground ring-sidebar-ring outline-hidden group-data-[collapsible=icon]:hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[size=md]:text-sm data-[size=sm]:text-xs data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-sidebar-accent-foreground",
-      className,
-    ),
-    ...props,
-  };
+const sidebarMenuSubButtonClass =
+  "flex h-7 min-w-0 -translate-x-px rtl:translate-x-px items-center gap-2 overflow-hidden rounded-md px-2 text-sidebar-foreground ring-sidebar-ring outline-hidden group-data-[collapsible=icon]:hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[size=md]:text-sm data-[size=sm]:text-xs data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-sidebar-accent-foreground";
 
-  if (asChild) {
-    return <Slot {...shared}>{children}</Slot>;
+export const SidebarMenuSubButton = cc(function SidebarMenuSubButton(
+  props: JSX.IntrinsicElements["a"] & {
+    asChild?: boolean;
+    size?: "sm" | "md";
+    isActive?: boolean;
+    children?: SinwanNode;
+  },
+) {
+  const {
+    class: _class,
+    asChild: _asChild,
+    size: _size,
+    isActive: _isActive,
+    children: _children,
+    ...rest
+  } = getRawProps(props);
+  if (props.asChild) {
+    return (
+      <Slot
+        data-slot="sidebar-menu-sub-button"
+        data-sidebar="menu-sub-button"
+        data-size={props.size ?? "md"}
+        data-active={props.isActive ? "" : undefined}
+        aria-current={props.isActive ? "page" : undefined}
+        class={cn(sidebarMenuSubButtonClass, props.class)}
+        {...rest}
+      >
+        {props.children}
+      </Slot>
+    );
   }
-
-  return <a {...shared}>{children}</a>;
-}
+  return (
+    <a
+      data-slot="sidebar-menu-sub-button"
+      data-sidebar="menu-sub-button"
+      data-size={props.size ?? "md"}
+      data-active={props.isActive ? "" : undefined}
+      aria-current={props.isActive ? "page" : undefined}
+      class={cn(sidebarMenuSubButtonClass, props.class)}
+      {...rest}
+    >
+      {props.children}
+    </a>
+  );
+});

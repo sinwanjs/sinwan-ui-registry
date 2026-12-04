@@ -1,3 +1,4 @@
+/** Agent docs: llms.input-otp.txt (next to this file). */
 export {
   InputOTP,
   InputOTPGroup,

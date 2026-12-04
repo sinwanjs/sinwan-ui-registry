@@ -1,3 +1,4 @@
+/** Agent docs: llms.message-scroller.txt (next to this file). */
 export {
   MessageScroller,
   MessageScrollerButton,

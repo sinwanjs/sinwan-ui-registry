@@ -1,4 +1,5 @@
-import { getRawProps, type SinwanNode } from "sinwan/component";
+/** Agent docs: llms.tabs.txt (next to this file). */
+import { cc, getRawProps, type SinwanNode } from "sinwan/component";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "../../lib/utils";
@@ -20,18 +21,17 @@ type TabsProps = {
 
 function Tabs(props: TabsProps) {
   const {
-    class: className,
-    orientation = "horizontal",
+    class: _className,
+    orientation: _orientation,
     ...rest
   } = getRawProps(props);
   return (
     <TabsRoot
-      orientation={orientation}
+      orientation={props.orientation ?? "horizontal"}
       class={cn(
         "group/tabs flex gap-2 data-horizontal:flex-col data-vertical:flex-row",
-        orientation === "horizontal" && "flex-col",
-        orientation === "vertical" && "flex-row",
-        className,
+        props.orientation === "vertical" ? "flex-row" : "flex-col",
+        props.class,
       )}
       {...rest}
     />
@@ -59,7 +59,7 @@ type TabsListProps = {
   variant?: VariantProps<typeof tabsListVariants>["variant"];
 };
 
-function TabsList({
+const TabsList = cc(function TabsList({
   class: className,
   variant = "default",
   ...props
@@ -71,7 +71,7 @@ function TabsList({
       {...props}
     />
   );
-}
+});
 
 type TabsTriggerProps = {
   children?: SinwanNode;
@@ -80,7 +80,7 @@ type TabsTriggerProps = {
   disabled?: boolean;
 };
 
-function TabsTrigger({ class: className, ...props }: TabsTriggerProps) {
+const TabsTrigger = cc(function TabsTrigger({ class: className, ...props }: TabsTriggerProps) {
   return (
     <TabsTriggerPrimitive
       class={cn(
@@ -93,7 +93,7 @@ function TabsTrigger({ class: className, ...props }: TabsTriggerProps) {
       {...props}
     />
   );
-}
+});
 
 type TabsContentProps = {
   children?: SinwanNode;
@@ -101,13 +101,13 @@ type TabsContentProps = {
   value: string;
 };
 
-function TabsContent({ class: className, ...props }: TabsContentProps) {
+const TabsContent = cc(function TabsContent({ class: className, ...props }: TabsContentProps) {
   return (
     <TabsContentPrimitive
       class={cn("flex-1 text-sm outline-none", className)}
       {...props}
     />
   );
-}
+});
 
 export { Tabs, TabsContent, TabsList, TabsTrigger, tabsListVariants };

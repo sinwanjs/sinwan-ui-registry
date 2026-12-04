@@ -1,14 +1,20 @@
+/** Agent docs: llms.item.txt (next to this file). */
 import { cva, type VariantProps } from "class-variance-authority";
+import { inject, provide, type InjectionKey } from "sinwan/component";
 
 import { Slot } from "sinwan-ui-core/slot";
 import { cn } from "../../lib/utils";
 
 import { Separator, type SeparatorProps } from "./separator";
 
+/** Set by ItemGroup: its Items are list items. */
+const ItemGroupKey: InjectionKey<boolean> = Symbol("sinwan-ui.item-group");
+
 function ItemGroup({
   class: className,
   ...props
 }: JSX.IntrinsicElements["div"]) {
+  provide(ItemGroupKey, true);
   return (
     <div
       role="list"
@@ -66,19 +72,39 @@ function Item({
   ...props
 }: JSX.IntrinsicElements["div"] &
   VariantProps<typeof itemVariants> & { asChild?: boolean }) {
-  const shared = {
-    "data-slot": "item",
-    "data-variant": variant,
-    "data-size": size,
-    class: cn(itemVariants({ variant, size, className })),
-    ...props,
-  };
-
+  // In an ItemGroup (role="list") every Item is a list item. A plain Item
+  // takes the role itself; an asChild Item (a link, a button) keeps its own
+  // role inside a listitem wrapper.
+  const inGroup = inject(ItemGroupKey, false);
   if (asChild) {
-    return <Slot {...shared} />;
+    const item = (
+      <Slot
+        data-slot="item"
+        data-variant={variant}
+        data-size={size}
+        class={cn(itemVariants({ variant, size, className }))}
+        {...props}
+      />
+    );
+    return inGroup ? (
+      <div role="listitem" data-slot="item-listitem">
+        {item}
+      </div>
+    ) : (
+      item
+    );
   }
 
-  return <div {...shared} />;
+  return (
+    <div
+      data-slot="item"
+      role={inGroup ? "listitem" : undefined}
+      data-variant={variant}
+      data-size={size}
+      class={cn(itemVariants({ variant, size, className }))}
+      {...props}
+    />
+  );
 }
 
 const itemMediaVariants = cva(

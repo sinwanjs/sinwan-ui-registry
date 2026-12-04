@@ -1,3 +1,4 @@
+/** Agent docs: llms.select.txt (next to this file). */
 export {
   Select,
   SelectContent,

@@ -1,3 +1,4 @@
+/** Agent docs: llms.message.txt (next to this file). */
 import { cn } from "../../lib/utils";
 
 function MessageGroup({

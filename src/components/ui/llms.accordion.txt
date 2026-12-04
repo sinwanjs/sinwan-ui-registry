@@ -1,0 +1,51 @@
+# sinwan-ui-registry — accordion
+
+> Source: src/components/ui/accordion.tsx · Import: @/components/ui/accordion · Item: accordion (`sinwan-ui add accordion`)
+
+## Purpose
+
+Stacked sections whose bodies expand and collapse (FAQs, settings groups): one open at a time or several, controlled or not, with an animated height and a rotating chevron.
+
+## API
+
+- `Accordion(props)` — `{ type?: "single" | "multiple" = "single", value?, defaultValue?, onValueChange?, collapsible? = true, class?, children }` (sinwan-ui-core `AccordionRoot`; `value` is a string for `single`, an array for `multiple`).
+- `AccordionItem({ value, class? })` — one section.
+- `AccordionTrigger({ class?, children })` — the header button (`aria-expanded`), with a chevron that turns when open.
+- `AccordionContent({ class?, children })` — the body, animated with `--radix-accordion-content-height`.
+
+## How it works
+
+Styled wrappers over sinwan-ui-core `controls` (node_modules/sinwan-ui-core/agents/llms.controls.txt): state, ARIA and `data-state="open|closed"` come from there.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { mount } from "sinwan/renderer";
+import { nextTick, signal } from "sinwan/reactivity";
+
+const open = signal("shipping");
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <Accordion value={open.value} onValueChange={(v) => (open.value = String(v))}>
+    <AccordionItem value="shipping"><AccordionTrigger>Shipping</AccordionTrigger><AccordionContent>2–3 days.</AccordionContent></AccordionItem>
+    <AccordionItem value="returns"><AccordionTrigger>Returns</AccordionTrigger><AccordionContent>30 days.</AccordionContent></AccordionItem>
+  </Accordion>
+), root);
+const [shipping, returns] = root.querySelectorAll<HTMLElement>("[aria-expanded]");
+returns!.click();
+await nextTick();
+console.log(open.value, shipping!.getAttribute("aria-expanded"), returns!.getAttribute("aria-expanded")); // returns false true
+```
+
+## Pitfalls
+
+- `collapsible` defaults to `true` here (Radix's default is `false`): clicking the open item closes it.
+- Copies added before 2026-12-03: a dynamic `class` (on `Accordion`, `AccordionItem`, `AccordionTrigger`, `AccordionContent`) was read once at mount.
+- **Your copy**: this file lives in your app after `sinwan-ui add accordion`; edit it freely. To take a registry update, run `sinwan-ui diff accordion` and apply what you want (`sinwan-ui add accordion --overwrite` replaces your edits).
+
+## Related
+
+- llms.collapsible.txt — one section, node_modules/sinwan-ui-core/agents/llms.controls.txt

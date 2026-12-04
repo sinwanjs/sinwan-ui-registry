@@ -1,0 +1,38 @@
+# sinwan-ui-registry — kbd
+
+> Source: src/components/ui/kbd.tsx · Import: @/components/ui/kbd · Item: kbd (`sinwan-ui add kbd`)
+
+## Purpose
+
+Keyboard keys in text, menus and tooltips: `Kbd` is one key, `KbdGroup` lines several up (`⌘` `K`). Inside a tooltip (`data-slot=tooltip-content`) the colors invert to stay readable.
+
+## API
+
+- `Kbd(props: JSX.IntrinsicElements["kbd"])` — `<kbd data-slot="kbd">`; icons inside are sized `size-3`.
+- `KbdGroup(props: JSX.IntrinsicElements["kbd"])` — `<kbd data-slot="kbd-group">`, an inline flex row.
+
+## How it works
+
+Styled `<kbd>` elements; `class` merged with `cn`.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Kbd, KbdGroup } from "@/components/ui/kbd";
+import { mount } from "sinwan/renderer";
+
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => <p>Search <KbdGroup><Kbd>⌘</Kbd><Kbd>K</Kbd></KbdGroup></p>, root);
+console.log(root.textContent, root.querySelectorAll("[data-slot=kbd]").length); // Search ⌘K 2
+```
+
+## Pitfalls
+
+- `Kbd` ignores the pointer (`pointer-events-none`): do not make it clickable; put the action on its parent.
+- **Your copy**: this file lives in your app after `sinwan-ui add kbd`; edit it freely. To take a registry update, run `sinwan-ui diff kbd` and apply what you want (`sinwan-ui add kbd --overwrite` replaces your edits).
+
+## Related
+
+- llms.tooltip.txt, llms.command.txt (`CommandShortcut`)

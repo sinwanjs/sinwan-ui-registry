@@ -1,3 +1,4 @@
+/** Agent docs: llms.resizable.txt (next to this file). */
 export {
   ResizableHandle,
   ResizablePanel,

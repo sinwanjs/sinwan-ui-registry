@@ -1,3 +1,4 @@
+/** Agent docs: llms.toggle-group.txt (next to this file). */
 export { ToggleGroup, ToggleGroupItem } from "./toggle-group";
 export {
   useToggleGroup,

@@ -1,3 +1,4 @@
+/** Agent docs: llms.avatar.txt (next to this file). */
 import { getRawProps, inject, provide, type InjectionKey } from "sinwan/component";
 import {
   computed,

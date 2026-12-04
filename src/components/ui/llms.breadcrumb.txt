@@ -1,0 +1,53 @@
+# sinwan-ui-registry — breadcrumb
+
+> Source: src/components/ui/breadcrumb.tsx · Import: @/components/ui/breadcrumb · Item: breadcrumb (`sinwan-ui add breadcrumb`)
+
+## Purpose
+
+The trail of pages leading to the current one ("Home › Invoices › INV-42"), with separators, a collapsed ellipsis and RTL-aware chevrons.
+
+## API
+
+- `Breadcrumb` — `<nav aria-label="breadcrumb" data-slot="breadcrumb">`.
+- `BreadcrumbList` — the `<ol>`; `BreadcrumbItem` — an `<li>`.
+- `BreadcrumbLink(props)` — an `<a>` (or your router link with `asChild`).
+- `BreadcrumbPage` — the current page: a `<span aria-current="page" aria-disabled="true" role="link">`.
+- `BreadcrumbSeparator({ children? })` — an `<li aria-hidden>`; default a chevron that flips in RTL.
+- `BreadcrumbEllipsis` — a "more" icon for collapsed levels.
+
+## How it works
+
+Styled elements; `asChild` goes through sinwan-ui-core `Slot`, so a sinwan-router `Link` keeps client-side navigation.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
+import { mount } from "sinwan/renderer";
+
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <Breadcrumb>
+    <BreadcrumbList>
+      <BreadcrumbItem><BreadcrumbLink href="/">Home</BreadcrumbLink></BreadcrumbItem>
+      <BreadcrumbSeparator />
+      <BreadcrumbItem><BreadcrumbLink href="/invoices">Invoices</BreadcrumbLink></BreadcrumbItem>
+      <BreadcrumbSeparator />
+      <BreadcrumbItem><BreadcrumbPage>INV-42</BreadcrumbPage></BreadcrumbItem>
+    </BreadcrumbList>
+  </Breadcrumb>
+), root);
+console.log(root.querySelectorAll("a").length, root.querySelector("[aria-current=page]")?.textContent, root.querySelectorAll("[data-slot=breadcrumb-separator] svg").length); // 2 INV-42 2
+```
+
+## Pitfalls
+
+- `BreadcrumbEllipsis` reads "More" to screen readers (only the icon is hidden); if it opens a menu of hidden levels, put it in a button.
+- Copies added before 2026-12-03: `BreadcrumbLink` copied its props into an object at mount (`href={to.value}` kept its first value) and had no `data-slot` (now `data-slot="breadcrumb-link"`); the whole `BreadcrumbEllipsis` was `aria-hidden`.
+- **Your copy**: this file lives in your app after `sinwan-ui add breadcrumb`; edit it freely. To take a registry update, run `sinwan-ui diff breadcrumb` and apply what you want (`sinwan-ui add breadcrumb --overwrite` replaces your edits).
+
+## Related
+
+- llms.dropdown-menu.txt — for collapsed levels

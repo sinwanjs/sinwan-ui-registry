@@ -1,0 +1,52 @@
+# sinwan-ui-registry — input-otp
+
+> Source: src/components/ui/input-otp/ (index.ts, input-otp.tsx, useInputOtp.ts) · Import: @/components/ui/input-otp · Item: input-otp (`sinwan-ui add input-otp`)
+
+## Purpose
+
+A one-time-code input split into boxes ("Enter the 6-digit code"): one real, invisible `<input>` takes typing, paste and SMS autofill; the boxes show the characters, the active box and a fake caret.
+
+## API
+
+- `InputOTP(props: InputOTPProps)` — `{ maxLength? (6), value?, onChange?(value), onComplete?(value), pattern?, inputMode?, autocomplete?, disabled?, "aria-invalid"?, class?, containerClass?, children }`; `data-slot="input-otp"` with the hidden `data-slot="input-otp-hidden"` input.
+- `InputOTPGroup` — a row of slots; `InputOTPSlot(props: InputOTPSlotProps)` — `{ index, class? }`, one box (`data-active`); `InputOTPSeparator` — `role="separator"` between groups.
+- Context and hooks: `OTPInputContext` (an `OtpApi`: `{ value, maxLength, slots(), focus() }`, `OtpSlotState` = `{ char, hasFakeCaret, isActive }`); `useInputOtpRoot(props)` → `InputOtpRootReturn` (the input's handlers); `useInputOtp()` → the `OtpApi`; `useInputOtpSlot(index)` → `InputOtpSlotReturn` `{ char, isActive, hasFakeCaret }`.
+
+## How it works
+
+The hidden input keeps the value (trimmed to `maxLength`, filtered by `pattern`); `onComplete` fires when it is full. Clicking the boxes focuses the input.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@/components/ui/input-otp";
+import { mount } from "sinwan/renderer";
+import { nextTick } from "sinwan/reactivity";
+
+let completed = "";
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <InputOTP maxLength={4} onComplete={(code) => (completed = code)}>
+    <InputOTPGroup><InputOTPSlot index={0} /><InputOTPSlot index={1} /></InputOTPGroup>
+    <InputOTPSeparator />
+    <InputOTPGroup><InputOTPSlot index={2} /><InputOTPSlot index={3} /></InputOTPGroup>
+  </InputOTP>
+), root);
+const input = root.querySelector<HTMLInputElement>("[data-slot=input-otp-hidden]")!;
+input.value = "4821";
+input.dispatchEvent(new Event("input", { bubbles: true }));
+await nextTick();
+console.log(completed, [...root.querySelectorAll("[data-slot=input-otp-slot]")].map((s) => s.textContent).join("")); // 4821 4821
+```
+
+## Pitfalls
+
+- Set `autocomplete="one-time-code"` and `inputMode="numeric"` for SMS autofill and a numeric keypad on phones.
+- Label it (an `aria-label` or a visible `Label`), since the boxes are not inputs.
+- **Your copy**: this file lives in your app after `sinwan-ui add input-otp`; edit it freely. To take a registry update, run `sinwan-ui diff input-otp` and apply what you want (`sinwan-ui add input-otp --overwrite` replaces your edits).
+
+## Related
+
+- llms.field.txt

@@ -1,3 +1,4 @@
+/** Agent docs: llms.scroll-area.txt (next to this file). */
 import {
   inject,
   onMounted,

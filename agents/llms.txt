@@ -1,0 +1,117 @@
+# sinwan-ui-registry
+
+> The styled Sinwan UI components that `sinwan-ui add <item>` copies into an app (shadcn-style): buttons, forms, overlays, menus, data display, charts, data grid, app shell. Built on sinwan-ui-core (behaviour) and Tailwind CSS v4. Read "Rules" before using or editing a component.
+
+These files describe the registry's components for coding agents. Each doc sits next to its source (`src/components/ui/<name>.tsx` ↔ `src/components/ui/llms.<name>.txt`; a folder component `src/components/ui/<name>/` ↔ `…/<name>/llms.<name>.txt`), every source file starts with a `/** Agent docs: … */` line naming its doc, and the doc ships in the registry item: in an app, after `sinwan-ui add button`, read `src/components/ui/llms.button.txt` (next to `button.tsx`). Behaviour lives in `node_modules/sinwan-ui-core/agents/llms.txt`; Sinwan itself in `node_modules/sinwan/agents/llms.txt`.
+
+## Rules
+
+- **The code is yours**: an added component is a file in your app; edit it freely. Take registry updates with `sinwan-ui diff <item>` and apply what you want — `sinwan-ui add <item> --overwrite` replaces your edits.
+- **The CLI** (`bunx sinwan-ui init | add | list | search | view | diff | build`) has its own agent docs: `node_modules/sinwan-ui/agents/llms.txt`, or the URL on the last line of `sinwan-ui --help` (https://unpkg.com/sinwan-ui@1.0.0/agents/llms.txt). Read its `init` and `add` docs before setting an app up or updating copies.
+- **Import from the alias**: `@/components/ui/<name>` (folder components through their `index.ts`); `cn` from `@/lib/utils`, icons via `Icon` from `@/lib/icons`. [utils](../src/lib/llms.utils.txt), [icons](../src/lib/llms.icons.txt)
+- **Controlled or not**: pass `value` / `open` / `checked` with its `on…Change` and update your signal there; omit it for internal state (`default…`).
+- **Reactive props**: write `prop={signal.value}` in JSX (the compiler keeps it live); every component follows its props, `class` included. When you edit a component, read `props.x` where it renders (or destructure the parameter) — never copy props into a plain object first (it freezes them). [badge](../src/components/ui/llms.badge.txt)
+- **Style with `class`** (merged by `cn`, later classes win) and `data-*` state attributes (`data-state`, `data-active`, `data-slot`); the theme comes from CSS variables (`--primary`, `--radius`, …).
+- **Overlays** (dialog, sheet, popover, tooltip, menus, select) are portaled to `<body>`; only the topmost closes on Escape.
+- **Keyboard and ARIA are built in**: menus (Arrow keys, Home/End, typeahead, Tab closes, focus back to the trigger), select, combobox and command (`aria-activedescendant`), calendar (roving focus, PageUp/PageDown), resizable handles and slider thumbs. Keep the roles when you restyle.
+- **Copies added before 2026-12-03** lack fixes named in each doc's Pitfalls ("Copies added before 2026-12-03: …"); `sinwan-ui diff <item>` shows them, and they need sinwan-ui-core 2.0.0 (menus, triggers).
+- Examples in the docs are tested: each runs in happy-dom compiled by sinwan-compiler, with its expected output in `// …` comments.
+
+## Tasks
+
+| Need | Read |
+| --- | --- |
+| A button, link button, icon button, loading button | [button](../src/components/ui/llms.button.txt), [spinner](../src/components/ui/llms.spinner.txt) |
+| A form field with label, help and error | [field](../src/components/ui/llms.field.txt), [label](../src/components/ui/llms.label.txt), [input](../src/components/ui/llms.input.txt) |
+| Pick one value | [select](../src/components/ui/select/llms.select.txt), [native-select](../src/components/ui/llms.native-select.txt), [radio-group](../src/components/ui/llms.radio-group.txt), [combobox](../src/components/ui/combobox/llms.combobox.txt) |
+| A modal, confirmation, side panel | [dialog](../src/components/ui/llms.dialog.txt), [alert-dialog](../src/components/ui/llms.alert-dialog.txt), [sheet](../src/components/ui/llms.sheet.txt), [drawer](../src/components/ui/drawer/llms.drawer.txt) |
+| Row actions / right-click menu | [dropdown-menu](../src/components/ui/dropdown-menu/llms.dropdown-menu.txt), [context-menu](../src/components/ui/context-menu/llms.context-menu.txt) |
+| A sortable, filterable, paginated grid | [data-table](../src/components/ui/data-table/llms.data-table.txt) (static: [table](../src/components/ui/llms.table.txt)) |
+| Charts | [chart](../src/components/ui/chart/llms.chart.txt) |
+| App shell navigation | [sidebar](../src/components/ui/sidebar/llms.sidebar.txt), [navigation-menu](../src/components/ui/navigation-menu/llms.navigation-menu.txt), [breadcrumb](../src/components/ui/llms.breadcrumb.txt) |
+| Toast notifications | [sonner](../src/components/ui/llms.sonner.txt) |
+| A date picker | [calendar](../src/components/ui/calendar/llms.calendar.txt) + [popover](../src/components/ui/llms.popover.txt) |
+| A command palette (⌘K) | [command](../src/components/ui/command/llms.command.txt) |
+| RTL / Arabic layouts | [direction](../src/components/ui/llms.direction.txt) |
+
+## Forms and inputs
+
+- [input](../src/components/ui/llms.input.txt): text input
+- [textarea](../src/components/ui/llms.textarea.txt): multi-line input
+- [input-group](../src/components/ui/llms.input-group.txt): input with addons, icons and buttons
+- [input-otp](../src/components/ui/input-otp/llms.input-otp.txt): one-time code slots
+- [label](../src/components/ui/llms.label.txt): form label
+- [field](../src/components/ui/llms.field.txt): field layout, description, errors, fieldsets
+- [checkbox](../src/components/ui/llms.checkbox.txt), [switch](../src/components/ui/llms.switch.txt), [radio-group](../src/components/ui/llms.radio-group.txt): boolean and single-choice controls
+- [select](../src/components/ui/select/llms.select.txt): styled single-value picker
+- [native-select](../src/components/ui/llms.native-select.txt): the browser's `<select>`, styled
+- [combobox](../src/components/ui/combobox/llms.combobox.txt): searchable picker, multiple with chips
+- [slider](../src/components/ui/slider/llms.slider.txt): numeric range
+- [calendar](../src/components/ui/calendar/llms.calendar.txt): date, range and multiple-date picking
+- [toggle](../src/components/ui/llms.toggle.txt), [toggle-group](../src/components/ui/toggle-group/llms.toggle-group.txt): pressed buttons
+- [questionnaire](../src/components/ui/questionnaire/llms.questionnaire.txt): one-question-at-a-time form
+
+## Actions
+
+- [button](../src/components/ui/llms.button.txt): variants, sizes, `asChild`, loading
+- [button-group](../src/components/ui/llms.button-group.txt): joined buttons
+- [kbd](../src/components/ui/llms.kbd.txt): keyboard key hints
+
+## Overlays and menus
+
+- [dialog](../src/components/ui/llms.dialog.txt): modal dialog
+- [alert-dialog](../src/components/ui/llms.alert-dialog.txt): confirmation dialog
+- [sheet](../src/components/ui/llms.sheet.txt): side panel
+- [drawer](../src/components/ui/drawer/llms.drawer.txt): edge panel dismissed by dragging
+- [popover](../src/components/ui/llms.popover.txt): anchored panel
+- [tooltip](../src/components/ui/llms.tooltip.txt): hover/focus hint
+- [hover-card](../src/components/ui/hover-card/llms.hover-card.txt): preview card on hover
+- [dropdown-menu](../src/components/ui/dropdown-menu/llms.dropdown-menu.txt): menu from a button
+- [context-menu](../src/components/ui/context-menu/llms.context-menu.txt): right-click menu
+- [menubar](../src/components/ui/menubar/llms.menubar.txt): desktop-style menu bar
+- [command](../src/components/ui/command/llms.command.txt): searchable command list / palette
+- [sonner](../src/components/ui/llms.sonner.txt): toasts
+
+## Data display
+
+- [table](../src/components/ui/llms.table.txt): static table parts
+- [data-table](../src/components/ui/data-table/llms.data-table.txt): TanStack grid (filter, sort, select, paginate, virtualize)
+- [chart](../src/components/ui/chart/llms.chart.txt): ECharts charts
+- [card](../src/components/ui/llms.card.txt): content card
+- [badge](../src/components/ui/llms.badge.txt): status label
+- [avatar](../src/components/ui/avatar/llms.avatar.txt): picture with fallback
+- [item](../src/components/ui/llms.item.txt): list rows with media, content and actions
+- [empty](../src/components/ui/llms.empty.txt): empty state
+- [alert](../src/components/ui/llms.alert.txt): inline message
+- [progress](../src/components/ui/llms.progress.txt): progress bar
+- [skeleton](../src/components/ui/llms.skeleton.txt): loading placeholder
+- [spinner](../src/components/ui/llms.spinner.txt): loading spinner
+- [marker](../src/components/ui/llms.marker.txt): inline annotation line ("Edited", "— Today —")
+- [carousel](../src/components/ui/carousel/llms.carousel.txt): slides with swipe and arrows
+
+## Chat
+
+- [message](../src/components/ui/llms.message.txt): chat message layout
+- [bubble](../src/components/ui/llms.bubble.txt): chat bubble with reactions
+- [attachment](../src/components/ui/llms.attachment.txt): file tile with preview, upload state and actions
+- [message-scroller](../src/components/ui/message-scroller/llms.message-scroller.txt): auto-scrolling message list
+
+## Layout and navigation
+
+- [sidebar](../src/components/ui/sidebar/llms.sidebar.txt): collapsible app sidebar
+- [navigation-menu](../src/components/ui/navigation-menu/llms.navigation-menu.txt): site header navigation
+- [breadcrumb](../src/components/ui/llms.breadcrumb.txt): path links
+- [pagination](../src/components/ui/llms.pagination.txt): page links
+- [tabs](../src/components/ui/llms.tabs.txt): tabbed panels
+- [accordion](../src/components/ui/llms.accordion.txt), [collapsible](../src/components/ui/llms.collapsible.txt): expandable sections
+- [resizable](../src/components/ui/resizable/llms.resizable.txt): resizable panels
+- [scroll-area](../src/components/ui/scroll-area/llms.scroll-area.txt): styled scroll container
+- [separator](../src/components/ui/llms.separator.txt): divider
+- [aspect-ratio](../src/components/ui/llms.aspect-ratio.txt): fixed-ratio box
+- [direction](../src/components/ui/llms.direction.txt): RTL provider
+
+## Utilities
+
+- [utils](../src/lib/llms.utils.txt): `cn` class merging
+- [icons](../src/lib/llms.icons.txt): `Icon` for lucide icons
+- [use-mobile](../src/hooks/llms.use-mobile.txt): `useIsMobile`

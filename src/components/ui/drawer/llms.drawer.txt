@@ -1,0 +1,54 @@
+# sinwan-ui-registry — drawer
+
+> Source: src/components/ui/drawer/ (index.ts, drawer.tsx, useDrawer.ts) · Import: @/components/ui/drawer · Item: drawer (`sinwan-ui add drawer`)
+
+## Purpose
+
+A panel that slides in from a screen edge with a drag handle (mobile-style bottom sheet): drag it toward its edge to dismiss, plus everything a dialog does (focus, Escape, overlay click).
+
+## API
+
+- `Drawer({ open?, defaultOpen?, onOpenChange?, direction?: DrawerDirection, children })` — `DrawerDirection` = `"top" | "bottom" | "left" | "right"`; the state is sinwan-ui-core's dialog.
+- `DrawerTrigger({ asChild?, class?, children })`, `DrawerClose({ asChild?, class?, children })`.
+- `DrawerContent({ direction?, showHandle? = true, class?, children })` — `direction` defaults to the `Drawer`'s (then `"bottom"`); overlay + panel (`data-slot="drawer-content"`, `data-vaul-drawer-direction`) with a drag handle.
+- `DrawerHeader`, `DrawerFooter`, `DrawerTitle`, `DrawerDescription`, `DrawerOverlay({ class? })`, `DrawerPortal({ children })`.
+- `useDrawerDrag(direction)` → `DrawerDragReturn` `{ isDragging, onPointerDown }` — the handle's drag behavior, for a custom handle.
+
+## How it works
+
+A sinwan-ui-core dialog (node_modules/sinwan-ui-core/agents/llms.overlay.txt). `Drawer` provides its `direction` to the portaled content. The handle follows the pointer toward the drawer's edge and closes past a threshold.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Button } from "@/components/ui/button";
+import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
+import { mount } from "sinwan/renderer";
+import { nextTick } from "sinwan/reactivity";
+
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <Drawer direction="right">
+    <DrawerTrigger asChild><Button>Cart</Button></DrawerTrigger>
+    <DrawerContent>
+      <DrawerHeader><DrawerTitle>Your cart</DrawerTitle><DrawerDescription>3 items</DrawerDescription></DrawerHeader>
+    </DrawerContent>
+  </Drawer>
+), root);
+root.querySelector("button")!.click();
+await nextTick();
+const panel = document.querySelector("[data-slot=drawer-content]")!;
+console.log(panel.getAttribute("data-vaul-drawer-direction"), panel.querySelector("[data-slot=drawer-handle]") !== null); // right true
+```
+
+## Pitfalls
+
+- Set the side once on `Drawer`; a `direction` on `DrawerContent` wins over it. Copies added before 2026-12-03: `Drawer`'s `direction` did not reach `DrawerContent` (it opened from the bottom unless the content had its own).
+- Always render a `DrawerTitle` (the dialog's name).
+- **Your copy**: this file lives in your app after `sinwan-ui add drawer`; edit it freely. To take a registry update, run `sinwan-ui diff drawer` and apply what you want (`sinwan-ui add drawer --overwrite` replaces your edits).
+
+## Related
+
+- llms.sheet.txt (no drag), llms.dialog.txt

@@ -1,0 +1,34 @@
+# sinwan-ui-registry — utils
+
+> Source: src/lib/utils.ts · Import: @/lib/utils · Item: utils (`sinwan-ui add utils`, installed with every component)
+
+## Purpose
+
+`cn(...)`: join class names (strings, arrays, `{ class: condition }` objects, falsy values skipped) and resolve Tailwind conflicts so the **last** class wins. Every component merges its default classes with your `class` through it, which is why `class="h-10"` overrides a default `h-8`.
+
+## API
+
+`cn(...inputs: ClassValue[]): string` — `clsx` then `tailwind-merge`. Annotated `@sinwan-pure`, so the Sinwan compiler treats calls with reactive arguments as derived values.
+
+## How it works
+
+`twMerge(clsx(inputs))`.
+
+## Examples
+
+```ts
+// any environment (Bun)
+import { cn } from "@/lib/utils";
+
+const active = true;
+console.log(cn("h-8 px-2", active && "bg-primary", { "opacity-50": false }, "h-10")); // px-2 bg-primary h-10
+```
+
+## Pitfalls
+
+- Only Tailwind classes are de-duplicated; two custom classes are both kept.
+- **Your copy**: this file lives in your app after `sinwan-ui add utils`; edit it freely. To take a registry update, run `sinwan-ui diff utils` and apply what you want (`sinwan-ui add utils --overwrite` replaces your edits).
+
+## Related
+
+- every component doc: `class` is merged with `cn`

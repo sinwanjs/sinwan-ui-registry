@@ -1,0 +1,43 @@
+# sinwan-ui-registry — aspect-ratio
+
+> Source: src/components/ui/aspect-ratio.tsx · Import: @/components/ui/aspect-ratio · Item: aspect-ratio (`sinwan-ui add aspect-ratio`)
+
+## Purpose
+
+A full-width box that keeps a width/height ratio (16/9 videos, square thumbnails), with `position: relative` so an absolutely positioned image or iframe can fill it.
+
+## API
+
+`AspectRatio(props: AspectRatioProps)` — `AspectRatioProps` = `div` props + `{ ratio?: number = 1 }`. Renders `<div data-slot="aspect-ratio">` with `aspect-ratio: <ratio>`, `width: 100%`, `position: relative`; an object `style` is merged after those.
+
+## How it works
+
+CSS `aspect-ratio` does the work; no JavaScript measurement.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { AspectRatio } from "@/components/ui/aspect-ratio";
+import { mount } from "sinwan/renderer";
+
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <AspectRatio ratio={16 / 9} class="overflow-hidden rounded-lg" style={{ background: "black" }}>
+    <img src="/cover.jpg" alt="Cover" class="absolute inset-0 size-full object-cover" />
+  </AspectRatio>
+), root);
+const box = root.querySelector<HTMLElement>("[data-slot=aspect-ratio]")!;
+console.log(box.style.position, box.style.width, box.style.background); // relative 100% black
+```
+
+## Pitfalls
+
+- A string `style` (`style="…"`) is dropped: pass an object.
+- Children must be absolutely positioned (`absolute inset-0`) to fill the box.
+- **Your copy**: this file lives in your app after `sinwan-ui add aspect-ratio`; edit it freely. To take a registry update, run `sinwan-ui diff aspect-ratio` and apply what you want (`sinwan-ui add aspect-ratio --overwrite` replaces your edits).
+
+## Related
+
+- llms.card.txt, llms.carousel.txt

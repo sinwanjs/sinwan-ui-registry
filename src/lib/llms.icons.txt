@@ -1,0 +1,41 @@
+# sinwan-ui-registry — icons
+
+> Source: src/lib/icons.tsx · Import: @/lib/icons · Item: icons (`sinwan-ui add icons`, installed by components that draw icons)
+
+## Purpose
+
+`Icon` renders a [lucide](https://lucide.dev) icon (`import { Check } from "lucide"`) as a Sinwan `<svg>`, so components and apps share one icon set without a React or DOM icon library.
+
+## API
+
+- `Icon(props: IconProps)` — `IconProps` = `{ icon: IconNode, class?, size? = 24, strokeWidth? = 2, absoluteStrokeWidth?, "aria-hidden"?, "aria-label"?, role?, …any attribute }`. Renders `<svg class="lucide …" viewBox="0 0 24 24" stroke="currentColor" fill="none">` with the icon's shapes.
+- `IconNode` — lucide's icon data type (re-exported).
+
+## How it works
+
+A `cc` component that turns the lucide node tree (`[tag, attrs, children?]`) into Sinwan elements. `absoluteStrokeWidth` keeps the visual stroke width constant when `size` changes (`strokeWidth * 24 / size`).
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Icon } from "@/lib/icons";
+import { Check } from "lucide";
+import { mount } from "sinwan/renderer";
+
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => <Icon icon={Check} size={16} class="text-green-600" aria-hidden="true" />, root);
+const svg = root.querySelector("svg")!;
+console.log(svg.getAttribute("width"), svg.getAttribute("class"), svg.childElementCount > 0, svg.getAttribute("aria-hidden")); // 16 lucide text-green-600 true true
+```
+
+## Pitfalls
+
+- Decorative icons need `aria-hidden="true"`; an icon-only button needs an `aria-label` on the button.
+- Size with `size` or classes (`size-4`): components style nested SVGs with `[&_svg:not([class*='size-'])]:size-4`, so a `size-*` class opts out.
+- **Your copy**: this file lives in your app after `sinwan-ui add icons`; edit it freely. To take a registry update, run `sinwan-ui diff icons` and apply what you want (`sinwan-ui add icons --overwrite` replaces your edits).
+
+## Related
+
+- llms.spinner.txt, llms.button.txt

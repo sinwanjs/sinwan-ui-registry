@@ -1,3 +1,4 @@
+/** Agent docs: llms.hover-card.txt (next to this file). */
 import { cc } from "sinwan/component";
 
 import { Slot } from "sinwan-ui-core/slot";

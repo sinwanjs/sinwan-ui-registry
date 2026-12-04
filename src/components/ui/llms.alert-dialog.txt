@@ -1,0 +1,59 @@
+# sinwan-ui-registry — alert-dialog
+
+> Source: src/components/ui/alert-dialog.tsx · Import: @/components/ui/alert-dialog · Item: alert-dialog (`sinwan-ui add alert-dialog`)
+
+## Purpose
+
+A blocking confirmation ("Delete this invoice?") with a confirm and a cancel button: `role="alertdialog"`, no close "×", focus kept inside until the user answers.
+
+## API
+
+- `AlertDialog({ open?, defaultOpen?, onOpenChange?, children })`, `AlertDialogTrigger({ class?, asChild?, children })`.
+- `AlertDialogContent({ size?: "default" | "sm", class?, children })` — overlay + panel (`role="alertdialog"`, `data-size`).
+- `AlertDialogHeader`, `AlertDialogFooter`, `AlertDialogMedia` (an icon above the title), `AlertDialogTitle`, `AlertDialogDescription`.
+- `AlertDialogAction(props)` / `AlertDialogCancel(props)` — `Button`s (`ButtonProps`; default variants `"default"` / `"outline"`) that close the dialog; put your confirm logic in `onclick`.
+- `AlertDialogOverlay({ class? })`, `AlertDialogPortal({ children })` — the parts.
+
+## How it works
+
+The same sinwan-ui-core dialog as `Dialog` (node_modules/sinwan-ui-core/agents/llms.overlay.txt) with `role="alertdialog"` and no close button.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { mount } from "sinwan/renderer";
+import { nextTick } from "sinwan/reactivity";
+
+let deleted = 0;
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <AlertDialog>
+    <AlertDialogTrigger asChild><Button variant="destructive">Delete</Button></AlertDialogTrigger>
+    <AlertDialogContent size="sm">
+      <AlertDialogHeader><AlertDialogTitle>Delete INV-42?</AlertDialogTitle><AlertDialogDescription>This cannot be undone.</AlertDialogDescription></AlertDialogHeader>
+      <AlertDialogFooter>
+        <AlertDialogCancel>Cancel</AlertDialogCancel>
+        <AlertDialogAction variant="destructive" onclick={() => deleted++}>Delete</AlertDialogAction>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  </AlertDialog>
+), root);
+root.querySelector("button")!.click();
+await nextTick();
+document.querySelector<HTMLElement>("[data-slot=alert-dialog-action]")!.click();
+await new Promise((resolve) => setTimeout(resolve, 250)); // exit animation
+console.log(deleted, document.querySelector("[role=alertdialog]")); // 1 null
+```
+
+## Pitfalls
+
+- The action closes the dialog at once: for an async delete, keep it open yourself (control `open`, set it `false` when the request succeeds).
+- **Your copy**: this file lives in your app after `sinwan-ui add alert-dialog`; edit it freely. To take a registry update, run `sinwan-ui diff alert-dialog` and apply what you want (`sinwan-ui add alert-dialog --overwrite` replaces your edits).
+
+## Related
+
+- llms.dialog.txt, node_modules/sinwan-ui-core/agents/llms.overlay.txt

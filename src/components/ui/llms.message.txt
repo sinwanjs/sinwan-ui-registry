@@ -1,0 +1,44 @@
+# sinwan-ui-registry — message
+
+> Source: src/components/ui/message.tsx · Import: @/components/ui/message · Item: message (`sinwan-ui add message`)
+
+## Purpose
+
+The layout of one chat message (avatar, header with name/time, content, footer) aligned to the start (others) or the end (you), and a group for consecutive messages.
+
+## API
+
+- `Message(props)` — `div` props + `{ align?: "start" | "end" }` (default `"start"`); `data-slot="message"`, `data-align`.
+- `MessageAvatar`, `MessageHeader`, `MessageContent`, `MessageFooter` — `data-slot="message-avatar" | …`.
+- `MessageGroup` — a column of messages, `data-slot="message-group"`.
+
+## How it works
+
+Styled `div`s; `data-align="end"` mirrors the row.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Message, MessageContent, MessageGroup, MessageHeader } from "@/components/ui/message";
+import { mount } from "sinwan/renderer";
+
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <MessageGroup>
+    <Message><MessageHeader>Ana · 10:02</MessageHeader><MessageContent>Is the order ready?</MessageContent></Message>
+    <Message align="end"><MessageContent>Yes, shipping today.</MessageContent></Message>
+  </MessageGroup>
+), root);
+console.log([...root.querySelectorAll("[data-slot=message]")].map((m) => m.getAttribute("data-align")).join(",")); // start,end
+```
+
+## Pitfalls
+
+- Layout only: put the text in `Bubble` (llms.bubble.txt) for chat bubbles, and the list in `MessageScroller` for sticky-bottom scrolling.
+- **Your copy**: this file lives in your app after `sinwan-ui add message`; edit it freely. To take a registry update, run `sinwan-ui diff message` and apply what you want (`sinwan-ui add message --overwrite` replaces your edits).
+
+## Related
+
+- llms.bubble.txt, llms.message-scroller.txt, llms.avatar.txt

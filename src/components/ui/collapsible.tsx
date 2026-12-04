@@ -1,4 +1,5 @@
-import type { SinwanNode } from "sinwan/component";
+/** Agent docs: llms.collapsible.txt (next to this file). */
+import { cc, type SinwanNode } from "sinwan/component";
 import { cn } from "../../lib/utils";
 import {
   CollapsibleContent as CollapsibleContentPrimitive,
@@ -24,16 +25,16 @@ type CollapsibleTriggerProps = {
   asChild?: boolean;
 };
 
-function CollapsibleTrigger(props: CollapsibleTriggerProps) {
+const CollapsibleTrigger = cc(function CollapsibleTrigger(props: CollapsibleTriggerProps) {
   return <CollapsibleTriggerPrimitive {...props} />;
-}
+});
 
 type CollapsibleContentProps = {
   children?: SinwanNode;
   class?: string;
 };
 
-function CollapsibleContent({
+const CollapsibleContent = cc(function CollapsibleContent({
   class: className,
   children,
 }: CollapsibleContentProps) {
@@ -42,6 +43,6 @@ function CollapsibleContent({
       <div class={cn(className)}>{children}</div>
     </CollapsibleContentPrimitive>
   );
-}
+});
 
 export { Collapsible, CollapsibleContent, CollapsibleTrigger };

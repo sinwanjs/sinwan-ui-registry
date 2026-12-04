@@ -1,0 +1,13 @@
+{
+  "name": "sinwan-ui",
+  "latest": "1.1.0",
+  "versions": [
+    {
+      "version": "1.1.0",
+      "cli": ">=1.1.0 <2.0.0"
+    },
+    {
+      "version": "1.0.0"
+    }
+  ]
+}

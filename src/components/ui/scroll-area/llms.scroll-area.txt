@@ -1,0 +1,45 @@
+# sinwan-ui-registry — scroll-area
+
+> Source: src/components/ui/scroll-area/ (index.ts, scroll-area.tsx, useScrollArea.ts) · Import: @/components/ui/scroll-area · Item: scroll-area (`sinwan-ui add scroll-area`)
+
+## Purpose
+
+A scroll container with thin overlay scrollbars that look the same on every platform (lists in sidebars, menus, panels), keeping native scrolling (wheel, touch, keyboard).
+
+## API
+
+- `ScrollArea(props: ScrollAreaProps)` — `{ class?, viewportClass?, children }`; `data-slot="scroll-area"` around a native-scrolling `data-slot="scroll-area-viewport"`, with a vertical and a horizontal `ScrollBar`.
+- `ScrollBar(props: ScrollBarProps)` — `{ orientation?: ScrollOrientation ("vertical" | "horizontal"), class? }`; `data-slot="scroll-area-scrollbar"` with a draggable `scroll-area-thumb`; shown only when the content overflows.
+- Hooks: `useScrollAreaRoot(props)` → `ScrollAreaRootReturn` `{ class, viewportClass, children, viewportEl, viewportRef }` (provides `ScrollAreaContext` `{ viewportEl }`); `useScrollBar(props)` → `ScrollBarReturn` `{ orientation, vertical, overflow, scrolling, offset, size, onPointerDown, onPointerMove, endDrag, class }`.
+
+## How it works
+
+The viewport scrolls natively (its own scrollbar hidden); each `ScrollBar` measures the viewport and positions its thumb, and dragging the thumb scrolls the viewport.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { mount } from "sinwan/renderer";
+
+const tags = Array.from({ length: 50 }, (_, i) => `tag-${i}`);
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <ScrollArea class="h-72 w-48 rounded-md border" viewportClass="p-4">
+    {tags.map((tag) => <div class="text-sm">{tag}</div>)}
+  </ScrollArea>
+), root);
+const viewport = root.querySelector("[data-slot=scroll-area-viewport]")!;
+console.log(viewport.childElementCount > 0, root.querySelector("[data-slot=scroll-area]")?.className.includes("h-72")); // true true
+```
+
+## Pitfalls
+
+- Give the `ScrollArea` a height (`h-72`, or a flex parent with `min-h-0`): without one nothing overflows and no scrollbar appears.
+- **Your copy**: this file lives in your app after `sinwan-ui add scroll-area`; edit it freely. To take a registry update, run `sinwan-ui diff scroll-area` and apply what you want (`sinwan-ui add scroll-area --overwrite` replaces your edits).
+
+## Related
+
+- llms.sidebar.txt, llms.message-scroller.txt (chat lists that stick to the bottom)

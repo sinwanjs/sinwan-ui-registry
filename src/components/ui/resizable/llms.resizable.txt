@@ -1,0 +1,54 @@
+# sinwan-ui-registry — resizable
+
+> Source: src/components/ui/resizable/ (index.ts, resizable.tsx, useResizable.ts) · Import: @/components/ui/resizable · Item: resizable (`sinwan-ui add resizable`)
+
+## Purpose
+
+Panels separated by draggable handles (mail list + reader, editor + preview), horizontal or vertical, with size limits, snapping and collapsing.
+
+## API
+
+- `ResizablePanelGroup(props: ResizablePanelGroupProps)` — `{ orientation?: ResizableOrientation ("horizontal" | "vertical"), id?, class?, onResizeStart?, onResize?, onResizeEnd?, children }`; the callbacks get `ResizableSizes` (percentages, one per panel; `ResizableResizeHandler`).
+- `ResizablePanel(props: ResizablePanelProps)` — `{ defaultSize? (%), minSize?, maxSize?, snap?, id?, class?, children }`; `data-size`, `data-collapsed`.
+- `ResizableHandle(props: ResizableHandleProps)` — `{ withHandle?, disabled?, keyboardStep? = 10, class? }`; `role="separator"` with `aria-valuenow` / `aria-valuemin` / `aria-valuemax` (the size of the open panel before it) and `aria-controls` (that panel's `id`); a collapsed neighbor shows an "Expand panel" button. Keyboard: Arrow keys move the boundary by `keyboardStep` percent (Left/Right horizontally, mirrored in RTL; Up/Down vertically), Home / End as far as the min / max allow; `onResize` and `onResizeEnd` fire.
+- Hooks and types for custom parts: `useResizablePanelGroupRoot(props)` → `ResizablePanelGroupRootReturn` (provides `ResizableGroupContext`), `useResizableGroup()`, `useResizablePanel(props)` → `ResizablePanelReturn` (`size`, `collapsed`, `style: ResizablePanelStyle`, …), `useResizableHandle(props)` → `ResizableHandleReturn` (`style: ResizableHandleStyle`, `valueNow`, `valueMin`, `valueMax`, `controls`, `onKeyDown`, …); `ResizablePanelState`, `ResizablePanelRegistration`, `ResizableResizeResult`.
+
+## How it works
+
+The group keeps each panel's size signal (percent of the group) and lays panels out with `flex-basis`; dragging a handle moves the boundary between its two neighbors within their min/max.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
+import { mount } from "sinwan/renderer";
+import { nextTick } from "sinwan/reactivity";
+
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <ResizablePanelGroup orientation="horizontal" class="h-64 rounded-lg border">
+    <ResizablePanel defaultSize={30} minSize={20}>Inbox</ResizablePanel>
+    <ResizableHandle withHandle />
+    <ResizablePanel defaultSize={70}>Message</ResizablePanel>
+  </ResizablePanelGroup>
+), root);
+const panels = [...root.querySelectorAll("[data-slot=resizable-panel]")];
+const handle = root.querySelector<HTMLElement>("[data-slot=resizable-handle]")!;
+console.log(panels.map((p) => p.getAttribute("data-size")).join(","), handle.getAttribute("role"), handle.getAttribute("aria-valuenow")); // 30,70 separator 30
+handle.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+await nextTick();
+console.log(panels.map((p) => p.getAttribute("data-size")).join(","), handle.getAttribute("aria-valuenow")); // 40,60 40
+```
+
+## Pitfalls
+
+- Give the handle a name when the layout is not obvious (`aria-label="Resize the inbox"`).
+- Copies added before 2026-12-03: handles were focusable but did not move with the keyboard and had no `aria-value*` / `aria-controls`.
+- `defaultSize` values are percentages and should add up to 100.
+- **Your copy**: this file lives in your app after `sinwan-ui add resizable`; edit it freely. To take a registry update, run `sinwan-ui diff resizable` and apply what you want (`sinwan-ui add resizable --overwrite` replaces your edits).
+
+## Related
+
+- llms.sidebar.txt (collapsible side panel)

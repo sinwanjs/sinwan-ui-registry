@@ -1,3 +1,4 @@
+/** Agent docs: llms.sidebar.txt (next to this file). */
 export {
   Sidebar,
   SidebarContent,

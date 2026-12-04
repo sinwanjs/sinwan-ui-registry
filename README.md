@@ -49,8 +49,9 @@ bunx sinwan-ui diff button           # unified diff for one item
 | `--overwrite` | Overwrite local files (and CSS variables) that differ from the registry |
 | `-a, --all` | `add`: add every item |
 | `-p, --path <dir>` | `add`: put `registry:ui` files in this directory |
-| `--registry <url-or-dir>` | Registry base URL or local directory |
-| `--ref <tag-or-branch>` | Git ref of the default registry (default: `v<CLI version>`) |
+| `--registry-version <version>` | Registry version or range (default: `"registryVersion"` in `sinwan-ui.json`, else the newest version the CLI supports) |
+| `--registry <url-or-dir>` | Another registry: base URL or local directory |
+| `--ref <tag-or-branch>` | Read this registry at a Git ref (such as `main`) instead of a released version |
 | `--dry-run` | Print planned writes and the install command without changing anything |
 
 ### `sinwan-ui.json`
@@ -68,6 +69,7 @@ bunx sinwan-ui diff button           # unified diff for one item
     "hooks": "@/hooks"
   },
   "registries": { "@acme": "https://acme.dev/r/{name}.json" },
+  "registryVersion": "1.1.0",
   "packageManager": "bun"
 }
 ```
@@ -107,7 +109,13 @@ https://raw.githubusercontent.com/sinwanjs/sinwan-ui-registry/v<version>/public/
 https://raw.githubusercontent.com/sinwanjs/sinwan-ui-registry/v<version>/public/r/<name>.json
 ```
 
-Each release is tagged `v<version>`. By default the CLI reads the tag that matches its own version: `sinwan-ui@1.0.0` reads `v1.0.0`. As a result, a given CLI always gets components it was tested with. Use `--ref main` to read the latest untagged data.
+Each release is tagged `v<version>`; the registry is versioned on its own, not with the CLI. The releases are listed in `main/public/r/versions.json`, each with the CLI versions that can install it (the `cli` range of `registry.json`, also written to `index.json`):
+
+```
+https://raw.githubusercontent.com/sinwanjs/sinwan-ui-registry/main/public/r/versions.json
+```
+
+The CLI picks a version in this order: `--registry-version`, then `"registryVersion"` in the project's `sinwan-ui.json` (`init` writes the version it used), then the newest version it supports. A project therefore keeps installing the same components until its pin moves, and `list` / `diff` say when a newer version is available. Use `--ref main` to read the latest untagged data. CLI 1.0.0 predates this and always reads `v1.0.0`.
 
 Raw GitHub has rate limits and a CDN cache of about 5 minutes. A new tag can take a few minutes to become available.
 
@@ -118,7 +126,7 @@ bun install
 bun run test        # component tests with coverage
 bun run typecheck
 bun run typecheck:consumer       # shipped files only: strict unused checks, DOM libs, no Bun/Node types
-bunx sinwan-ui build             # registry.json → public/r/*.json + public/r/index.json
+bunx sinwan-ui build             # registry.json → public/r/*.json, index.json and versions.json
 ```
 
 `typecheck:consumer` (`tsconfig.consumer.json`) checks the copied files the way a browser-only app does, such as the Vite template (`noUnusedLocals`, `noUnusedParameters`, `erasableSyntaxOnly`, `types: []`). Registry code must not depend on `process`, `Bun` or other runtime globals for its types.
@@ -139,8 +147,8 @@ bunx sinwan-ui add button --registry ../sinwan-ui-registry/public/r
 
 Releases are manual for now.
 
-1. Set `version` in `package.json` to the release version.
-2. Run `bun run test`, `bun run typecheck`, `bun run typecheck:consumer`, then `bunx sinwan-ui build`.
+1. Set `version` in `package.json` to the release version (semver: a patch for fixes, a minor for new items or props, a major for breaking changes). Update `cli` in `registry.json` when the release needs a newer CLI.
+2. Run `bun run test`, `bun run typecheck`, `bun run typecheck:consumer`, then `bun run registry:build` (it adds the version to `public/r/versions.json`).
 3. Review the diff of `public/r/`, commit, and tag:
 
    ```bash
@@ -157,7 +165,7 @@ Releases are manual for now.
    git push origin v<version>
    ```
 
-The `version` in `public/r/index.json` must equal the tag without the leading `v`.
+The `version` in `public/r/index.json` must equal the tag without the leading `v`. Push `main` first: CLIs read `versions.json` from `main`, then the matching tag. Never move a released tag; release a new version instead.
 
 ## License
 

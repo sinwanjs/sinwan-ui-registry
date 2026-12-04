@@ -1,0 +1,44 @@
+# sinwan-ui-registry — alert
+
+> Source: src/components/ui/alert.tsx · Import: @/components/ui/alert · Item: alert (`sinwan-ui add alert`)
+
+## Purpose
+
+A callout for an important message (an error, a warning, a notice) with an optional icon, title, description and an action in the corner.
+
+## API
+
+- `Alert(props)` — `div` props + `{ variant?: "default" | "destructive" }`; renders `<div role="alert" data-slot="alert">`. An `<svg>` child is laid out as the icon.
+- `AlertTitle`, `AlertDescription`, `AlertAction` (absolutely placed at the top-end corner) — `data-slot="alert-title" | "alert-description" | "alert-action"`.
+
+## How it works
+
+Styled `div`s; the variants come from a cva (`destructive` uses the destructive text color).
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { mount } from "sinwan/renderer";
+
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <Alert variant="destructive">
+    <AlertTitle>Payment failed</AlertTitle>
+    <AlertDescription>Check the card details and try again.</AlertDescription>
+  </Alert>
+), root);
+const alert = root.querySelector("[data-slot=alert]")!;
+console.log(alert.getAttribute("role"), alert.querySelector("[data-slot=alert-title]")?.textContent); // alert Payment failed
+```
+
+## Pitfalls
+
+- `role="alert"` makes screen readers announce it as soon as it appears. For a static notice that is part of the page, pass `role="note"` (your props come after the default).
+- **Your copy**: this file lives in your app after `sinwan-ui add alert`; edit it freely. To take a registry update, run `sinwan-ui diff alert` and apply what you want (`sinwan-ui add alert --overwrite` replaces your edits).
+
+## Related
+
+- llms.sonner.txt — transient notifications, llms.alert-dialog.txt — blocking confirmation

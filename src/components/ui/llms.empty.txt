@@ -1,0 +1,52 @@
+# sinwan-ui-registry — empty
+
+> Source: src/components/ui/empty.tsx · Import: @/components/ui/empty · Item: empty (`sinwan-ui add empty`)
+
+## Purpose
+
+An empty state: a centered block with an icon or image, a title, a description and actions ("No invoices yet — Create invoice").
+
+## API
+
+- `Empty(props)` — the dashed-border container, `data-slot="empty"`.
+- `EmptyHeader` — groups media, title and description.
+- `EmptyMedia(props)` — `div` props + `{ variant?: "default" | "icon" }` (`icon`: a rounded tile for an icon); `data-slot="empty-icon"`, `data-variant`.
+- `EmptyTitle`, `EmptyDescription` (renders a `div`), `EmptyContent` (actions) — `data-slot="empty-title" | "empty-description" | "empty-content"`.
+
+## How it works
+
+Styled `div`s.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Button } from "@/components/ui/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Icon } from "@/lib/icons";
+import { FileText } from "lucide";
+import { mount } from "sinwan/renderer";
+
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <Empty>
+    <EmptyHeader>
+      <EmptyMedia variant="icon"><Icon icon={FileText} aria-hidden="true" /></EmptyMedia>
+      <EmptyTitle>No invoices yet</EmptyTitle>
+      <EmptyDescription>Invoices you create appear here.</EmptyDescription>
+    </EmptyHeader>
+    <EmptyContent><Button>Create invoice</Button></EmptyContent>
+  </Empty>
+), root);
+console.log(root.querySelector("[data-slot=empty-icon]")?.getAttribute("data-variant"), root.querySelector("[data-slot=empty-title]")?.textContent); // icon No invoices yet
+```
+
+## Pitfalls
+
+- The media slot's `data-slot` is `empty-icon` (not `empty-media`): target that in CSS or tests.
+- **Your copy**: this file lives in your app after `sinwan-ui add empty`; edit it freely. To take a registry update, run `sinwan-ui diff empty` and apply what you want (`sinwan-ui add empty --overwrite` replaces your edits).
+
+## Related
+
+- llms.card.txt, llms.button.txt

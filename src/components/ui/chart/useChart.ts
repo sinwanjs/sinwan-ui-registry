@@ -1,3 +1,4 @@
+/** Agent docs: llms.chart.txt (next to this file). */
 import {
   inject,
   onMounted,
@@ -124,10 +125,19 @@ export function useChartRoot(props: ChartContainerProps): ChartRootReturn {
   return {
     chartId,
     config: props.config,
-    class: props.class,
-    style: props.style,
-    oncontextmenu: props.oncontextmenu,
-    children: props.children,
+    // Getters: the container's JSX reads the current props.
+    get class() {
+      return props.class;
+    },
+    get style() {
+      return props.style;
+    },
+    get oncontextmenu() {
+      return props.oncontextmenu;
+    },
+    get children() {
+      return props.children;
+    },
   };
 }
 
@@ -789,9 +799,15 @@ export function useChartView(props: ChartProps): ChartViewReturn {
   return {
     nested: Boolean(ctx),
     hostEl,
-    class: props.class,
-    style: props.style,
-    oncontextmenu: props.oncontextmenu,
+    get class() {
+      return props.class;
+    },
+    get style() {
+      return props.style;
+    },
+    get oncontextmenu() {
+      return props.oncontextmenu;
+    },
   };
 }
 

@@ -13,7 +13,12 @@
     {
       "path": "skeleton.tsx",
       "type": "registry:ui",
-      "content": "import { cn } from \"@/lib/utils\";\n\nfunction Skeleton({\n  class: className,\n  ...props\n}: JSX.IntrinsicElements[\"div\"]) {\n  return (\n    <div\n      data-slot=\"skeleton\"\n      class={cn(\"animate-pulse rounded-md bg-muted\", className)}\n      {...props}\n    />\n  );\n}\n\nexport { Skeleton };\n"
+      "content": "/** Agent docs: llms.skeleton.txt (next to this file). */\nimport { cn } from \"@/lib/utils\";\n\nfunction Skeleton({\n  class: className,\n  ...props\n}: JSX.IntrinsicElements[\"div\"]) {\n  return (\n    <div\n      data-slot=\"skeleton\"\n      class={cn(\"animate-pulse rounded-md bg-muted\", className)}\n      {...props}\n    />\n  );\n}\n\nexport { Skeleton };\n"
+    },
+    {
+      "path": "llms.skeleton.txt",
+      "type": "registry:ui",
+      "content": "# sinwan-ui-registry — skeleton\n\n> Source: src/components/ui/skeleton.tsx · Import: @/components/ui/skeleton · Item: skeleton (`sinwan-ui add skeleton`)\n\n## Purpose\n\nA pulsing grey block that stands in for content while it loads. Size it with classes (`h-4 w-32`, `size-10 rounded-full`).\n\n## API\n\n`Skeleton(props: JSX.IntrinsicElements[\"div\"])` — `class` merged with `cn`. Renders `<div data-slot=\"skeleton\">` (`animate-pulse rounded-md bg-muted`).\n\n## How it works\n\nA styled `div`; the animation is Tailwind's `animate-pulse`.\n\n## Examples\n\n```tsx\n// browser (happy-dom), compiled by sinwan-compiler\nimport { Skeleton } from \"@/components/ui/skeleton\";\nimport { Show } from \"sinwan/control-flow\";\nimport { mount } from \"sinwan/renderer\";\nimport { signal } from \"sinwan/reactivity\";\n\nconst user = signal<string | null>(null);\nconst root = document.createElement(\"div\");\ndocument.body.appendChild(root);\nmount(() => <Show when={user.value !== null} fallback={<Skeleton class=\"h-4 w-32\" />}><p>{user.value}</p></Show>, root);\nconsole.log(root.querySelector(\"[data-slot=skeleton]\")?.className.includes(\"w-32\")); // true\nuser.value = \"Ana\";\nawait Promise.resolve();\nconsole.log(root.textContent, root.querySelector(\"[data-slot=skeleton]\")); // Ana null\n```\n\n## Pitfalls\n\n- Give the skeleton the size of the content it replaces, so the layout does not jump when the data arrives.\n- Screen readers see nothing: set `aria-busy=\"true\"` on the region that is loading.\n- **Your copy**: this file lives in your app after `sinwan-ui add skeleton`; edit it freely. To take a registry update, run `sinwan-ui diff skeleton` and apply what you want (`sinwan-ui add skeleton --overwrite` replaces your edits).\n\n## Related\n\n- llms.spinner.txt — an indeterminate spinner\n"
     }
   ]
 }

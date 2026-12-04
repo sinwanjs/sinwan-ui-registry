@@ -1,0 +1,45 @@
+# sinwan-ui-registry — badge
+
+> Source: src/components/ui/badge.tsx · Import: @/components/ui/badge · Item: badge (`sinwan-ui add badge`)
+
+## Purpose
+
+A small pill for statuses, counts and tags ("Paid", "3", "Beta"), with color variants; `asChild` turns a link into a badge.
+
+## API
+
+- `Badge(props: BadgeProps)` — `BadgeProps` = `<span>` props + `{ variant?: "default" | "secondary" | "destructive" | "outline" | "ghost" | "link" (default "default"), asChild?: boolean }`. Renders `<span data-slot="badge" data-variant>` (or the child with `asChild`).
+- `badgeVariants({ variant })` — the class string, to style other elements as badges.
+
+## How it works
+
+A function component; `asChild` uses sinwan-ui-core `Slot`, which merges the badge's classes and attributes into the only child.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Badge } from "@/components/ui/badge";
+import { mount } from "sinwan/renderer";
+
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <p>
+    <Badge variant="secondary">Paid</Badge>
+    <Badge asChild variant="outline"><a href="/changelog">New</a></Badge>
+  </p>
+), root);
+const [paid, link] = root.querySelectorAll("[data-slot=badge]");
+console.log(paid?.tagName.toLowerCase(), paid?.getAttribute("data-variant"), link?.tagName.toLowerCase(), link?.getAttribute("href")); // span secondary a /changelog
+```
+
+## Pitfalls
+
+- `variant={status.value}` and `class` stay live (also with `asChild`). Copies added before 2026-12-03: `Badge` copied its props into an object at mount, so they kept their first value.
+- Color alone does not carry meaning for everyone: keep the status in the text ("Overdue", not just red).
+- **Your copy**: this file lives in your app after `sinwan-ui add badge`; edit it freely. To take a registry update, run `sinwan-ui diff badge` and apply what you want (`sinwan-ui add badge --overwrite` replaces your edits).
+
+## Related
+
+- llms.button.txt — `asChild` works the same way

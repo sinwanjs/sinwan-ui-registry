@@ -1,3 +1,4 @@
+/** Agent docs: llms.toggle-group.txt (next to this file). */
 import {
   getRawProps,
   inject,
@@ -62,10 +63,10 @@ export type ToggleGroupItemReturn = {
   class: string | undefined;
   children: SinwanNode | undefined;
   rest: ToggleGroupItemRest;
-  variant: ToggleVariant;
-  size: ToggleSize;
-  spacing: number;
-  orientation: ToggleGroupOrientation | undefined;
+  variant: Computed<ToggleVariant>;
+  size: Computed<ToggleSize>;
+  spacing: Computed<number>;
+  orientation: Computed<ToggleGroupOrientation | undefined>;
 };
 
 const ToggleGroupStyleKey: InjectionKey<ToggleGroupContext> = Symbol(
@@ -79,25 +80,46 @@ export function useToggleGroupRoot(
   props: ToggleGroupProps,
 ): ToggleGroupRootReturn {
   const {
-    class: className,
+    class: _className,
     variant: _variant,
     size: _size,
     spacing: _spacing,
     orientation: _orientation,
-    children,
+    children: _children,
     ...rest
   } = getRawProps(props);
   const variant = computed(() => props.variant ?? "default");
   const size = computed(() => props.size ?? "default");
   const spacing = computed(() => props.spacing ?? 2);
   const orientation = computed(() => props.orientation ?? "horizontal");
+  // Getters: items read the group's current style, not the one at mount.
   provide(ToggleGroupStyleKey, {
-    variant: props.variant ?? "default",
-    size: props.size ?? "default",
-    spacing: props.spacing ?? 2,
-    orientation: props.orientation ?? "horizontal",
+    get variant() {
+      return variant.value;
+    },
+    get size() {
+      return size.value;
+    },
+    get spacing() {
+      return spacing.value;
+    },
+    get orientation() {
+      return orientation.value;
+    },
   });
-  return { class: className, children, rest, variant, size, spacing, orientation };
+  return {
+    get class() {
+      return props.class;
+    },
+    get children() {
+      return props.children;
+    },
+    rest,
+    variant,
+    size,
+    spacing,
+    orientation,
+  };
 }
 
 /**
@@ -121,20 +143,25 @@ export function useToggleGroupItem(
   props: ToggleGroupItemProps,
 ): ToggleGroupItemReturn {
   const {
-    class: className,
-    children,
-    variant = "default",
-    size = "default",
+    class: _className,
+    children: _children,
+    variant: _variant,
+    size: _size,
     ...rest
   } = getRawProps(props);
   const context = useToggleGroup();
+  // Getters, so the component's JSX reads the current props and group style.
   return {
-    class: className,
-    children,
+    get class() {
+      return props.class;
+    },
+    get children() {
+      return props.children;
+    },
     rest,
-    variant: context.variant || variant,
-    size: context.size || size,
-    spacing: context.spacing ?? 2,
-    orientation: context.orientation,
+    variant: computed(() => context.variant || (props.variant ?? "default")),
+    size: computed(() => context.size || (props.size ?? "default")),
+    spacing: computed(() => context.spacing ?? 2),
+    orientation: computed(() => context.orientation),
   };
 }

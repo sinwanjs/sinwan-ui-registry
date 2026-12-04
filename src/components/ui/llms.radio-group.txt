@@ -1,0 +1,49 @@
+# sinwan-ui-registry — radio-group
+
+> Source: src/components/ui/radio-group.tsx · Import: @/components/ui/radio-group · Item: radio-group (`sinwan-ui add radio-group`)
+
+## Purpose
+
+One choice out of a few (plan, size, delivery speed): arrow keys move the selection, one tab stop for the group, RTL-aware, submits with its form when it has a `name`.
+
+## API
+
+- `RadioGroup({ value?, defaultValue?, onValueChange?, name?, class?, children, aria-* })` — `role="radiogroup"` (a grid of items).
+- `RadioGroupItem({ value, disabled?, id?, class?, children? })` — `role="radio"` with `aria-checked`; `children` replace the default dot indicator.
+
+## How it works
+
+Styled wrappers over sinwan-ui-core `RadioGroupRoot`/`RadioGroupItem` (node_modules/sinwan-ui-core/agents/llms.controls.txt).
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { mount } from "sinwan/renderer";
+import { nextTick, signal } from "sinwan/reactivity";
+
+const plan = signal("monthly");
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <RadioGroup aria-label="Billing" name="plan" value={plan.value} onValueChange={(v) => (plan.value = v)}>
+    <div class="flex gap-2"><RadioGroupItem id="m" value="monthly" /><Label for="m">Monthly</Label></div>
+    <div class="flex gap-2"><RadioGroupItem id="y" value="yearly" /><Label for="y">Yearly</Label></div>
+  </RadioGroup>
+), root);
+root.querySelector("[role=radio][aria-checked=true]")!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+await nextTick();
+console.log(plan.value, root.querySelector<HTMLInputElement>("input[name=plan]")?.value); // yearly yearly
+```
+
+## Pitfalls
+
+- Give the group a name for screen readers (`aria-label` or `aria-labelledby`) and each item a `Label`.
+- Copies added before 2026-12-03: a dynamic `class` on `RadioGroup` / `RadioGroupItem` was read once at mount.
+- **Your copy**: this file lives in your app after `sinwan-ui add radio-group`; edit it freely. To take a registry update, run `sinwan-ui diff radio-group` and apply what you want (`sinwan-ui add radio-group --overwrite` replaces your edits).
+
+## Related
+
+- llms.field.txt, llms.toggle-group.txt, node_modules/sinwan-ui-core/agents/llms.controls.txt

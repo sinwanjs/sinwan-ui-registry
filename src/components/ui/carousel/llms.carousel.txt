@@ -1,0 +1,54 @@
+# sinwan-ui-registry — carousel
+
+> Source: src/components/ui/carousel/ (index.ts, carousel.tsx, useCarousel.ts) · Import: @/components/ui/carousel · Item: carousel (`sinwan-ui add carousel`)
+
+## Purpose
+
+A slide carousel (product images, onboarding cards) with previous/next buttons, arrow keys (RTL-aware), pointer swipe, optional looping, and an API for custom dots or autoplay.
+
+## API
+
+- `Carousel(props: CarouselProps)` — `{ orientation?: "horizontal" | "vertical", opts?: { startIndex?, loop? }, setApi?(api: CarouselApi), class?, children }`; `role="region"`, `aria-roledescription="carousel"`; ArrowLeft/ArrowRight move (swapped in RTL).
+- `CarouselContent(props: CarouselContentProps)` — the track (swipe target); `CarouselItem(props: CarouselItemProps)` — one slide (`role="group"`, `aria-roledescription="slide"`).
+- `CarouselPrevious` / `CarouselNext` (`CarouselControlProps`, `Button` props) — disabled at the ends unless `loop`.
+- `CarouselApi` — `{ scrollPrev, scrollNext, scrollTo(index), index, canScrollPrev, canScrollNext }`.
+- Hooks: `useCarouselRoot(props)` → `CarouselRootReturn` (provides `CarouselContext`: `orientation`, `index`, `slideCount`, `registerSlide`, the scroll functions), `useCarousel()` (reads it), `useCarouselSwipe()` → `CarouselSwipeReturn` `{ index, dragOffset, isDragging, onPointerDown, trackTransform() }`. `isRtl(element)` — whether the nearest `dir` attribute is `rtl` (the carousel uses it to flip the swipe direction).
+
+## How it works
+
+Slides register to get their index; the track is translated by the index (and the drag offset while swiping).
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from "@/components/ui/carousel";
+import { mount } from "sinwan/renderer";
+import { nextTick } from "sinwan/reactivity";
+
+let api: CarouselApi | undefined;
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <Carousel setApi={(a) => (api = a)} class="max-w-xs">
+    <CarouselContent>
+      {["Front", "Back", "Side"].map((label) => <CarouselItem>{label}</CarouselItem>)}
+    </CarouselContent>
+    <CarouselPrevious />
+    <CarouselNext />
+  </Carousel>
+), root);
+await nextTick();
+root.querySelector<HTMLElement>("[data-slot=carousel-next]")!.click();
+await nextTick();
+console.log(api?.index.value, api?.canScrollPrev.value, root.querySelector("[data-slot=carousel]")?.getAttribute("aria-roledescription")); // 1 true carousel
+```
+
+## Pitfalls
+
+- Label the region (`aria-label="Product photos"`) and give image slides `alt` text.
+- **Your copy**: this file lives in your app after `sinwan-ui add carousel`; edit it freely. To take a registry update, run `sinwan-ui diff carousel` and apply what you want (`sinwan-ui add carousel --overwrite` replaces your edits).
+
+## Related
+
+- llms.aspect-ratio.txt (slide images), llms.button.txt

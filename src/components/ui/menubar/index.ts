@@ -1,3 +1,4 @@
+/** Agent docs: llms.menubar.txt (next to this file). */
 export {
   Menubar,
   MenubarCheckboxItem,

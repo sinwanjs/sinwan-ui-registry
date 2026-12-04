@@ -1,3 +1,4 @@
+/** Agent docs: llms.avatar.txt (next to this file). */
 export {
   Avatar,
   AvatarBadge,

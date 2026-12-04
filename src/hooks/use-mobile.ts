@@ -1,3 +1,4 @@
+/** Agent docs: llms.use-mobile.txt (next to this file). */
 import { onMounted, onUnmounted } from "sinwan/component";
 import { signal } from "sinwan/reactivity";
 

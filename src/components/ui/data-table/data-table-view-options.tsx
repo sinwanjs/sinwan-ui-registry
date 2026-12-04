@@ -1,3 +1,4 @@
+/** Agent docs: llms.data-table.txt (next to this file). */
 import { cc, type SinwanNode } from "sinwan/component";
 import { For } from "sinwan/control-flow";
 import { Settings2 } from "lucide";
@@ -21,10 +22,14 @@ import {
 import {
   useDataTableColumnToggle,
   useDataTableViewOptions,
+  type DataTableLabels,
   type DataTableViewOptionsProps,
 } from "./useDataTable";
 
-const DataTableColumnToggle = cc<{ column: DataTableColumn }>((props) => {
+const DataTableColumnToggle = cc<{
+  column: DataTableColumn;
+  name: (columnId: string) => string;
+}>((props) => {
   const toggle = useDataTableColumnToggle(props.column);
   return (
     <DropdownMenuCheckboxItem
@@ -32,14 +37,15 @@ const DataTableColumnToggle = cc<{ column: DataTableColumn }>((props) => {
       checked={toggle.checked.value}
       onCheckedChange={toggle.setVisible}
     >
-      {props.column.id}
+      {props.name(props.column.id)}
     </DropdownMenuCheckboxItem>
   );
 });
 
-const DataTableViewOptionsHost = cc<{ table: DataTableInstance }>(
-  ({ table }) => {
-    const viewOptions = useDataTableViewOptions(table);
+const DataTableViewOptionsHost = cc<{ table: DataTableInstance; labels?: DataTableLabels }>(
+  (props) => {
+    const viewOptions = useDataTableViewOptions(props.table, () => props.labels);
+    const labels = viewOptions.labels;
 
     return (
       <DropdownMenu>
@@ -50,13 +56,15 @@ const DataTableViewOptionsHost = cc<{ table: DataTableInstance }>(
           )}
         >
           <Icon icon={Settings2} class="size-4" />
-          View
+          {labels().view}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuLabel>Toggle columns</DropdownMenuLabel>
+          <DropdownMenuLabel>{labels().toggleColumns}</DropdownMenuLabel>
           <DropdownMenuSeparator />
           <For each={viewOptions.columns.value}>
-            {(column) => <DataTableColumnToggle column={column} />}
+            {(column) => (
+              <DataTableColumnToggle column={column} name={(id) => labels().columnName(id)} />
+            )}
           </For>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -67,5 +75,7 @@ const DataTableViewOptionsHost = cc<{ table: DataTableInstance }>(
 export function DataTableViewOptions<TData extends RowData>(
   props: DataTableViewOptionsProps<TData>,
 ): SinwanNode {
-  return <DataTableViewOptionsHost table={props.table as DataTableInstance} />;
+  return (
+    <DataTableViewOptionsHost table={props.table as DataTableInstance} labels={props.labels} />
+  );
 }

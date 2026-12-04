@@ -1,0 +1,126 @@
+# sinwan-ui-registry — command
+
+> Source: src/components/ui/command/ (index.ts, command.tsx, useCommand.ts) · Import: @/components/ui/command · Item: command (`sinwan-ui add command`)
+
+## Purpose
+
+A searchable list of actions — a command palette (⌘K) in a dialog, or an inline filterable list. Typing in the input hides the items that do not match (and the groups left empty) and shows an empty state when none do; Arrow keys move a highlight and Enter runs it, without leaving the input.
+
+## API
+
+- `Command({ class?, children })` — the root; holds the query and the highlighted item.
+- `CommandDialog(props)` — `{ open?, defaultOpen?, onOpenChange?, title? = "Command Palette", description? = "Search for a command to run...", showCloseButton? = false, class?, children }`; a dialog whose title and description are screen-reader only (they name it); its `CommandInput` takes focus when it opens (`CommandDialogKey`). Put a `Command` inside.
+- `CommandInput({ placeholder?, value?, oninput?, onkeydown?, aria-label?, class? })` — the search input (with a search icon), `role="combobox"` with `aria-expanded="true"`, `aria-autocomplete="list"`, `aria-controls` (the list) and `aria-activedescendant` (the highlighted item); named by `aria-label`, else `placeholder`. Typing sets the query; a `value` prop sets it too (and follows the prop). Keys: ArrowDown / ArrowUp (wrapping), Home / End move the highlight, Enter clicks the highlighted item; your `onkeydown` runs first (call `preventDefault()` to skip them).
+- `CommandList({ class?, children })` — `role="listbox"` with an `id`, scrollable; `CommandEmpty({ children? = "No results found." })` — shown when no item matches.
+- `CommandGroup({ heading?, class?, children })` — `role="group"` with an optional heading; `hidden` (heading included) while it has items and none match; `CommandSeparator`.
+- `CommandItem(props: CommandItemProps)` — `{ value?, keywords?, onclick?, disabled?, checked?, class?, children }`, a `role="option"` `<button>` with an `id`, `aria-selected` / `data-selected` while highlighted (hovering highlights it); it matches when its text, `value` or a keyword contains the query (case-insensitive) and is removed from the DOM otherwise. `checked` shows a check mark (hidden when the item has a `CommandShortcut`).
+- `CommandShortcut({ class?, children })` — a right-aligned key hint.
+- Hooks for custom parts: `useCommandRoot()` / `useCommand()` → `CommandContext` (`query`, `setQuery`, `matchCount`, `setItemMatch`, `clearItemMatch`, `listId`, `listEl`, `active` (the highlighted item's id), `move(1 | -1 | "first" | "last")`, `runActive()`); `useCommandInput(oninput?)` → input handler; `useCommandKeyDown()` → the input's keydown handler; `useCommandGroup()` → `CommandGroupReturn` (`hidden`; provides a `CommandGroupContext` its items report to); `useCommandItem(props)` → `CommandItemReturn` (`matches`, `id`, `highlighted`, `highlight`, `setItemEl`); `CommandDialogKey` — provided by `CommandDialog`.
+
+## How it works
+
+Each item computes `matches` from the query (its text comes from its children, then from its rendered element) and reports it to the root and to its group, which count the matches for `CommandEmpty` and the group's `hidden`. The root keeps the highlighted item's id; a new query highlights the first match, and a highlighted item that gets filtered out passes the highlight to the first shown one. Items do not run anything on their own: put the action in `onclick` (Enter clicks the highlighted item).
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
+import { mount } from "sinwan/renderer";
+import { nextTick } from "sinwan/reactivity";
+
+const ran: string[] = [];
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <Command class="rounded-lg border">
+    <CommandInput placeholder="Search…" />
+    <CommandList>
+      <CommandEmpty>Nothing found.</CommandEmpty>
+      <CommandGroup heading="Pages">
+        <CommandItem value="dashboard" onclick={() => ran.push("dashboard")}>Dashboard</CommandItem>
+        <CommandItem>Calendar</CommandItem>
+      </CommandGroup>
+      <CommandGroup heading="Actions">
+        <CommandItem value="new invoice" keywords={["bill", "create"]} onclick={() => ran.push("invoice")}>
+          New invoice <CommandShortcut>⌘N</CommandShortcut>
+        </CommandItem>
+      </CommandGroup>
+    </CommandList>
+  </Command>
+), root);
+const input = root.querySelector("input")!;
+const search = async (text: string) => {
+  input.value = text;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  await nextTick();
+};
+const options = () => [...root.querySelectorAll<HTMLElement>("[role=option]")];
+
+await search("cal"); // the text matches: no value needed
+console.log(options().map((el) => el.textContent).join(), root.querySelectorAll("[data-slot=command-group]:not([hidden])").length); // Calendar 1
+
+await search("bill");
+console.log(options().length, options()[0]!.textContent); // 1 New invoice ⌘N
+options()[0]!.click();
+console.log(JSON.stringify(ran)); // ["invoice"]
+
+await search("");
+const key = (name: string) => input.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
+key("End"); // the last item
+key("Enter");
+console.log(JSON.stringify(ran)); // ["invoice","invoice"]
+
+await search("zzz");
+console.log(root.querySelector("[data-slot=command-empty]")?.textContent); // Nothing found.
+```
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+// A ⌘K palette: open it from a shortcut (the search box takes focus), close after running an action.
+import { Command, CommandDialog, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { mount } from "sinwan/renderer";
+import { nextTick, signal } from "sinwan/reactivity";
+
+const open = signal(false);
+const setOpen = (next: boolean) => (open.value = next);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "k" && (event.metaKey || event.ctrlKey)) {
+    event.preventDefault();
+    setOpen(!open.value);
+  }
+});
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <CommandDialog open={open.value} onOpenChange={setOpen}>
+    <Command>
+      <CommandInput placeholder="Type a command…" />
+      <CommandList>
+        <CommandItem value="settings" onclick={() => setOpen(false)}>Settings</CommandItem>
+      </CommandList>
+    </Command>
+  </CommandDialog>
+), root);
+
+document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true }));
+await new Promise((resolve) => setTimeout(resolve, 50));
+const dialog = document.querySelector("[role=dialog]")!;
+console.log(document.getElementById(dialog.getAttribute("aria-labelledby")!)?.textContent, document.activeElement?.getAttribute("data-slot")); // Command Palette command-input
+
+document.querySelector<HTMLElement>("[role=option]")!.click();
+await new Promise((resolve) => setTimeout(resolve, 300));
+console.log(open.value, document.querySelector("[role=dialog]")); // false null
+```
+
+## Pitfalls
+
+- Add synonyms to `keywords` (matched with the text and `value`).
+- Items are `tabIndex={-1}`: the keyboard reaches them through the input's highlight, not Tab.
+- Copies added before 2026-12-03: items matched only `value` + `keywords` (an item without `value` disappeared on any query), there was no highlight (Arrow keys / Enter did nothing, no combobox ARIA), `CommandDialog` focused the dialog instead of the input (remove a manual refocus after updating), `CommandInput`'s `value` set only the text, not the query, and empty groups kept their heading.
+- Closing a `CommandDialog` unmounts its content, so every open starts with an empty search. Keep state you want across opens (recent commands) outside the dialog.
+- **Your copy**: this file lives in your app after `sinwan-ui add command`; edit it freely. To take a registry update, run `sinwan-ui diff command` and apply what you want (`sinwan-ui add command --overwrite` replaces your edits).
+
+## Related
+
+- llms.dialog.txt, llms.combobox.txt, llms.input-group.txt, llms.kbd.txt

@@ -1,0 +1,79 @@
+# sinwan-ui-registry — chart
+
+> Source: src/components/ui/chart/ (index.ts, chart.tsx, useChart.ts, modules.ts) · Import: @/components/ui/chart · Item: chart (`sinwan-ui add chart`)
+
+## Purpose
+
+Charts with Apache ECharts: pass an ECharts `option` and get a themed, auto-resizing chart (bar, line, pie, map, 3D with echarts-gl, …). Only the chart types and components an option uses are loaded, on demand. `sinwan-ui add chart` installs `echarts` and `echarts-gl`.
+
+## API
+
+- `ChartContainer(props: ChartContainerProps)` — `{ config: ChartConfig, id?, class?, style?, children }`: a `data-chart` box (aspect-video by default) that turns `config` into CSS variables (`--color-<key>`) and an ECharts palette for the charts inside it.
+- `ChartConfig` — `Record<key, { label?, icon?, color? } | { label?, icon?, theme: { light, dark } }>`; `THEMES` (`{ light: "", dark: ".dark" }`) are the selectors the theme colors apply under. `ChartStyle({ id, config })` renders that `<style>` (used by the container); `buildChartStyleCss(id, config)` returns the CSS string.
+- `Chart(props: ChartProps)` — the ECharts host. Each prop can be a value or a getter (`Live<T>`):
+  - `option: EChartsOption | null` — reactive: a new object re-applies it (`null` clears the chart). `notMerge?`, `replaceMerge?`, `lazyUpdate?`, `silent?` → `setOption` flags (`SetOptionOpts`).
+  - `renderer?: "canvas" | "svg"` (default canvas), `theme?`, `initOpts?` / `opts?` (`EChartsInitOpts`, at init only), `group?` (connect charts), `autoResize? = true` (ResizeObserver + window resize).
+  - `loading?` / `showLoading?` + `loadingOption?`; `fullscreen?` (adds a toolbox fullscreen button); `zoomControls?` (adds Zoom / Reset buttons).
+  - `onEvents?: Record<eventName, ChartEventHandler>` (`(params, chart) => void`); `onReady?(chart)` / `onChartReady?(chart)` — the `EChartsInstance`.
+  - Inside a `ChartContainer` it fills the container; alone it is `min-h-[16rem]` full width.
+- Hooks: `useChartRoot(props)` → `ChartRootReturn` (`chartId`, `config`, `setInstance`, and getters `class` / `style` / `oncontextmenu` / `children` that read the current props); `useChart()` → `ChartContextProps` (`config`, `chartId`, `instance` signal); `useChartView(props)` → `ChartViewReturn` (`hostEl` to bind with a ref, `nested`, getters `class` / `style` / `oncontextmenu`).
+- Modules (`modules.ts`): `echarts` (the `echarts/core` namespace — call `echarts.registerMap`, `echarts.use` for extensions), `chartModuleLoaders(option)` → `ChartModuleLoader[]` an option needs, `installChartModules(loaders)` (null when all are installed, else a promise), `chartModulesVersion()`, `chartModulesNewerThan(loaders, version)`; `ChartModuleInstaller` is what `echarts.use` takes. Re-exported types: `EChartsOption`, `EChartsInitOpts`, `SetOptionOpts`, `EChartsInstance`.
+
+## How it works
+
+On mount the chart installs the modules its first option needs, then calls `echarts.init` (re-initializing if a later option needs modules installed after init). An effect re-reads `option` and the flags and calls `setOption` when the option object or a flag changed; series without a color take the container's config colors. A tooltip layer is appended to the body so tooltips are not clipped. Unmounting disposes the instance.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Chart, ChartContainer, type ChartConfig, type EChartsInstance, type EChartsOption } from "@/components/ui/chart";
+import { mount } from "sinwan/renderer";
+import { computed, signal } from "sinwan/reactivity";
+
+const config = {
+  revenue: { label: "Revenue", color: "#2563eb" },
+  cost: { label: "Cost", theme: { light: "#dc2626", dark: "#f87171" } },
+} satisfies ChartConfig;
+const revenue = signal([120, 200, 150]);
+const option = computed<EChartsOption>(() => ({
+  xAxis: { type: "category", data: ["Mon", "Tue", "Wed"] },
+  yAxis: { type: "value" },
+  series: [
+    { name: "Revenue", type: "bar", data: revenue.value },
+    { name: "Cost", type: "line", data: [80, 90, 70] },
+  ],
+}));
+let chart: EChartsInstance | null = null;
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <ChartContainer config={config} class="h-64">
+    <Chart renderer="svg" option={option.value} onReady={(instance) => (chart = instance)} />
+  </ChartContainer>
+), root);
+await new Promise((resolve) => setTimeout(resolve, 300)); // bar + line modules load on demand
+
+const applied = () => chart!.getOption!() as { color: string[]; series: { data: number[] }[] };
+console.log(root.querySelector("svg") !== null, JSON.stringify(applied().color.slice(0, 2))); // true ["#2563eb","#dc2626"]
+console.log(root.querySelector("style")!.textContent!.includes("--color-revenue: #2563eb")); // true
+
+revenue.value = [1, 2, 3];
+await new Promise((resolve) => setTimeout(resolve, 50));
+console.log(JSON.stringify(applied().series[0]!.data)); // [1,2,3]
+```
+
+## Pitfalls
+
+- `class` and `style` stay live on `ChartContainer` and `Chart` (`class={big.value ? "h-96" : "h-64"}`); the chart follows its container's size. In a custom part built on the hooks, read the getters (`root.class`) inside JSX, not into a `const` at setup.
+- Copies added before 2026-12-03: `ChartContainer` and `Chart` copied `class` and `style` at mount (the "reactive size on a wrapper" workaround can go).
+- Give the container a height (`class="h-64"`, or the default aspect-video). A chart in a zero-size box (hidden tab, collapsed panel) starts at 320×180 and resizes when it becomes visible.
+- Replace the option object to update it (`computed` or a new literal); mutating the same object in place is not seen. Passing the same object again does nothing, so toolbox zoom state is kept.
+- `onReady` runs after the first option's modules load — asynchronously. Keep the instance in a variable (or `useChart().instance` in a child) instead of reading it right after mount.
+- An unknown series type (an extension) is not loaded for you: `echarts.use(extension)` before rendering.
+- `initOpts`, `renderer` and `theme` apply at init only; change them by remounting (for example with `<Key when={theme.value}>`).
+- **Your copy**: this file lives in your app after `sinwan-ui add chart`; edit it freely. To take a registry update, run `sinwan-ui diff chart` and apply what you want (`sinwan-ui add chart --overwrite` replaces your edits).
+
+## Related
+
+- llms.card.txt (chart cards), llms.skeleton.txt (loading placeholders), llms.direction.txt

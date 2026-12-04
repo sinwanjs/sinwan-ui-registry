@@ -1,0 +1,48 @@
+# sinwan-ui-registry — hover-card
+
+> Source: src/components/ui/hover-card/ (index.ts, hover-card.tsx, useHoverCard.ts) · Import: @/components/ui/hover-card · Item: hover-card (`sinwan-ui add hover-card`)
+
+## Purpose
+
+A rich preview card shown while the pointer rests on a trigger (a user's profile behind @name, a link preview): opens after a short delay, stays open while the pointer is over the card, closes shortly after it leaves.
+
+## API
+
+- `HoverCard(props: HoverCardProps)` — `{ open?, defaultOpen?, onOpenChange?, children }`; provides `HoverCardContext` (sinwan-ui-core `OpenApi` + `{ placement, align }`).
+- `HoverCardTrigger(props: HoverCardTriggerProps)` — `{ class?, asChild?, children }`; `data-slot="hover-card-trigger"`; pointer enter or focus opens after 100 ms, leave or blur closes after 120 ms.
+- `HoverCardContent(props: HoverCardContentProps)` — `{ side?, align? = "center", sideOffset? = 4, class?, children }`; portaled and positioned; hovering it cancels the close.
+- Hooks for custom parts: `useHoverCard()` → the context; `useHoverCardTrigger()` → `HoverCardTriggerReturn` `{ open, handlers: HoverCardTriggerHandlers }` (`onmouseenter`, `onmouseleave`, `onfocus`, `onblur`, `ref`); `useHoverCardContent()` → `HoverCardContentReturn` (`onmouseenter`, `onmouseleave`).
+
+## How it works
+
+Built on sinwan-ui-core's open state and anchor positioning (node_modules/sinwan-ui-core/agents/llms.overlay.txt, llms.floating.txt) with its own open/close timers.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
+import { mount } from "sinwan/renderer";
+
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <HoverCard>
+    <HoverCardTrigger asChild><a href="/u/ana">@ana</a></HoverCardTrigger>
+    <HoverCardContent>Ana — joined 2024</HoverCardContent>
+  </HoverCard>
+), root);
+root.querySelector("a")!.dispatchEvent(new FocusEvent("focus"));
+await new Promise((resolve) => setTimeout(resolve, 150)); // the 100 ms open delay
+console.log(document.body.textContent?.includes("Ana — joined 2024")); // true
+```
+
+## Pitfalls
+
+- Hover-only content is unreachable on touch screens: link the trigger to a page with the same information.
+- The delays are fixed (100 ms open, 120 ms close) in `useHoverCard.ts`; edit your copy to change them.
+- **Your copy**: this file lives in your app after `sinwan-ui add hover-card`; edit it freely. To take a registry update, run `sinwan-ui diff hover-card` and apply what you want (`sinwan-ui add hover-card --overwrite` replaces your edits).
+
+## Related
+
+- llms.tooltip.txt (short text), llms.popover.txt (click), node_modules/sinwan-ui-core/agents/llms.overlay.txt

@@ -1,3 +1,4 @@
+/** Agent docs: llms.carousel.txt (next to this file). */
 import {
   inject,
   onUnmounted,

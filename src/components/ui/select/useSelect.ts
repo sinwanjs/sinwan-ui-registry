@@ -1,3 +1,4 @@
+/** Agent docs: llms.select.txt (next to this file). */
 import {
   inject,
   onMounted,
@@ -8,11 +9,13 @@ import {
 } from "sinwan/component";
 import {
   computed,
+  effect,
   signal,
   untrack,
   type Computed,
   type Signal,
 } from "sinwan/reactivity";
+import { usePartId } from "sinwan-ui-core/core";
 
 import {
   useAnchorPosition,
@@ -20,7 +23,7 @@ import {
   type FloatingStyle,
   type Placement,
 } from "sinwan-ui-core/floating";
-import { isDismissExemptPointerTarget } from "sinwan-ui-core/dismiss";
+import { isDismissExemptPointerTarget, useDismissLayer } from "sinwan-ui-core/dismiss";
 
 export type SelectContext = {
   open: Signal<boolean> | Computed<boolean>;
@@ -35,6 +38,8 @@ export type SelectContext = {
   viewportEl: Signal<HTMLElement | null>;
   canScrollUp: Signal<boolean>;
   canScrollDown: Signal<boolean>;
+  /** Id of the listbox (`aria-controls`). */
+  listboxId: string;
 };
 
 export type SelectProps = {
@@ -56,6 +61,9 @@ export type SelectValueReturn = {
 export type SelectTriggerReturn = {
   open: Signal<boolean> | Computed<boolean>;
   toggle: () => void;
+  /** ArrowDown / ArrowUp open the closed list. */
+  onKeyDown: (event: KeyboardEvent) => void;
+  listboxId: string;
   setTrigger: (element: HTMLElement | null) => void;
 };
 
@@ -72,6 +80,8 @@ export type SelectContentReturn = {
   bindViewport: (element: HTMLElement | null) => void;
   onPointerDown: (event: PointerEvent) => void;
   closedItemsHost: () => HTMLElement;
+  /** The listbox element's id. */
+  listboxId: string;
 };
 
 export type SelectItemProps = {
@@ -206,6 +216,8 @@ export function useSelectRoot(props: SelectProps): SelectContext {
       props.onValueChange?.(v);
       setOpenLocal(false);
       props.onOpenChange?.(false);
+      // Back to the trigger, so keyboard users keep their place.
+      queueMicrotask(() => select.triggerEl.value?.focus({ preventScroll: true }));
     },
     label: computed(() => itemLabels.value.get(value.value) ?? ""),
     registerItem,
@@ -215,6 +227,7 @@ export function useSelectRoot(props: SelectProps): SelectContext {
     viewportEl: signal<HTMLElement | null>(null),
     canScrollUp: signal(false),
     canScrollDown: signal(false),
+    listboxId: usePartId("select-listbox"),
   };
 
   provide(SelectKey, select);
@@ -256,6 +269,12 @@ export function useSelectTrigger(): SelectTriggerReturn {
   return {
     open: select.open,
     toggle: () => select.setOpen(!select.open.value),
+    onKeyDown: (event) => {
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+      event.preventDefault();
+      if (!select.open.value) select.setOpen(true);
+    },
+    listboxId: select.listboxId,
     setTrigger: (element) => {
       select.triggerEl.value = element;
     },
@@ -316,14 +335,36 @@ export function useSelectContent(
     requestAnimationFrame(onViewportScroll);
   };
 
+  const enabledItems = (root: HTMLElement): HTMLElement[] =>
+    Array.from(root.querySelectorAll<HTMLElement>('[data-slot="select-item"]')).filter(
+      (el) => el.getAttribute("data-disabled") !== "true",
+    );
+
+  // Opening focuses the selected option (else the first), once per opening.
+  let focusedThisOpen = false;
+  effect(() => {
+    const root = select.contentEl.value;
+    if (!select.open.value) {
+      focusedThisOpen = false;
+      return;
+    }
+    if (!root || focusedThisOpen) return;
+    focusedThisOpen = true;
+    queueMicrotask(() => {
+      const items = enabledItems(root);
+      const chosen = items.find((el) => el.getAttribute("aria-selected") === "true") ?? items[0];
+      chosen?.focus({ preventScroll: true });
+    });
+  });
+
+  // Only the topmost open layer handles keys (a select in a dialog closes alone on Escape).
+  const layer = useDismissLayer(() => select.open.value);
   onMounted(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!select.open.value) return;
+      if (!select.open.value || !layer.isTop()) return;
       const root = select.contentEl.value;
       if (!root) return;
-      const items = Array.from(
-        root.querySelectorAll<HTMLElement>('[data-slot="select-item"]'),
-      ).filter((el) => el.getAttribute("data-disabled") !== "true");
+      const items = enabledItems(root);
       if (items.length === 0) return;
       const active = document.activeElement as HTMLElement | null;
       const idx = items.findIndex((el) => el === active);
@@ -339,9 +380,27 @@ export function useSelectContent(
         e.preventDefault();
         const prev = items[Math.max(idx - 1, 0)] ?? items[items.length - 1]!;
         prev.focus();
+      } else if (e.key === "Home" || e.key === "End") {
+        e.preventDefault();
+        items[e.key === "Home" ? 0 : items.length - 1]?.focus();
       } else if (e.key === "Enter" && active?.dataset.slot === "select-item") {
         e.preventDefault();
         active.click();
+      } else if (e.key === "Tab") {
+        // Close and continue from the trigger (the Tab moves on from there).
+        select.setOpen(false);
+        select.triggerEl.value?.focus();
+      } else if (e.key.length === 1 && e.key !== " " && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        // Typeahead: the next option starting with the typed letter.
+        const letter = e.key.toLowerCase();
+        for (let step = 1; step <= items.length; step++) {
+          const candidate = items[(idx + step + items.length) % items.length];
+          if (candidate && (candidate.textContent ?? "").trim().toLowerCase().startsWith(letter)) {
+            e.preventDefault();
+            candidate.focus();
+            break;
+          }
+        }
       }
     };
 
@@ -381,6 +440,7 @@ export function useSelectContent(
       holdSelectScrollFromTarget(event, select);
     },
     closedItemsHost: () => (closedItemsHost ??= document.createElement("div")),
+    listboxId: select.listboxId,
   };
 }
 

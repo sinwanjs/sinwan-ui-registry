@@ -1,3 +1,4 @@
+/** Agent docs: llms.table.txt (next to this file). */
 import { cn } from "../../lib/utils";
 
 function Table({

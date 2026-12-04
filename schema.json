@@ -53,6 +53,12 @@
       },
       "default": {}
     },
+    "registryVersion": {
+      "description": "Version (`1.1.0`) or range (`^1.1`) of the default registry this project uses; `init` writes the version it used. Without it, the newest version this CLI supports (from the registry's versions.json).",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
     "packageManager": {
       "description": "Package manager used to install the npm dependencies of added items. Detected from the lockfile by `init`.",
       "enum": ["bun", "npm", "pnpm", "yarn"],

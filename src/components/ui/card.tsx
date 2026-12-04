@@ -1,3 +1,4 @@
+/** Agent docs: llms.card.txt (next to this file). */
 import { cn } from "../../lib/utils";
 
 function Card({

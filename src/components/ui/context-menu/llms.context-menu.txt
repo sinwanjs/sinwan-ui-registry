@@ -1,0 +1,117 @@
+# sinwan-ui-registry — context-menu
+
+> Source: src/components/ui/context-menu/ (index.ts, context-menu.tsx, useContextMenu.ts) · Import: @/components/ui/context-menu · Item: context-menu (`sinwan-ui add context-menu`)
+
+## Purpose
+
+A menu opened by a right-click (or long-press / the Menu key, which fire `contextmenu`) on an area — a table row, a file tile, a canvas — and shown at the pointer instead of the browser's own menu. Same parts as dropdown-menu: items, checkbox items, radio groups, labels, separators, shortcuts, submenus.
+
+## API
+
+- `ContextMenu(props: ContextMenuProps)` — `{ onOpenChange?, children }`. Uncontrolled: there is no `open` / `defaultOpen` prop.
+- `ContextMenuTrigger({ asChild?, class?, children })` — a `<div data-slot="context-menu-trigger">` (or, with `asChild`, your element through `Slot`) whose `contextmenu` event calls `preventDefault()`, records the pointer and opens the menu. Opened from the keyboard (the Menu key or Shift+F10 on a focused element inside it — a `contextmenu` event with no pointer), the menu opens under that element with its first item focused.
+- `ContextMenuContent({ class?, children })` — portaled `role="menu"` placed at the pointer (flips inside the viewport), `data-state` / `data-side`; closed on Escape (topmost layer only), Tab, or a pointerdown outside it. ArrowDown / ArrowUp, Home / End and a typed letter move between items; closing returns focus to the element focused when it opened.
+- `ContextMenuItem({ onclick?, disabled?, variant?: "default" | "destructive", inset?, class?, children })` — `role="menuitem"` `<button>`; a click runs `onclick`, then closes the menu unless the handler called `event.preventDefault()` or the item is inside a submenu.
+- `ContextMenuCheckboxItem(props: ContextMenuCheckboxItemProps)` — `{ checked?, onCheckedChange?, disabled?, inset?, class?, children }`, `role="menuitemcheckbox"`; keeps the menu open.
+- `ContextMenuRadioGroup(props: ContextMenuRadioGroupProps)` — `{ value?, defaultValue?, onValueChange?, children }`; `ContextMenuRadioItem(props: ContextMenuRadioItemProps)` — `{ value, disabled?, inset?, class?, children }`, `role="menuitemradio"`.
+- `ContextMenuLabel({ inset?, class?, children })`, `ContextMenuSeparator`, `ContextMenuShortcut` (right-aligned hint), `ContextMenuGroup` (`role="group"`), `ContextMenuPortal`.
+- `ContextMenuSub(props: ContextMenuSubProps)` — `{ open?, defaultOpen?, onOpenChange?, children }`; `ContextMenuSubTrigger`, `ContextMenuSubContent` — nested menus (sinwan-ui-core `menu-sub`, RTL-aware).
+- Hooks for custom parts:
+  - `useContextMenuRoot(props)` / `useContextMenu()` → `ContextMenuContext` (`open`, `setOpen`, `point`, `returnFocus`, `openedByKeyboard`).
+  - `useContextMenuTrigger()` → the `contextmenu` handler.
+  - `useContextMenuContent()` → `ContextMenuContentReturn` (`open`, `state`, `style`, `side`, `setContentEl`, `onKeyDown`).
+  - `useContextMenuItem(onclick?)` → click handler; `useContextMenuCheckboxItem(props)` → toggle.
+  - `useContextMenuRadioGroupRoot(props)` / `useContextMenuRadioGroup()` → `ContextMenuRadioGroupContext`; `useContextMenuRadioItem(props)` → `ContextMenuRadioItemReturn` (`selected`, `select`).
+  - `useContextMenuSubRoot(props)` / `useContextMenuSub()`; `useContextMenuSubTrigger()` → `ContextMenuSubTriggerReturn`.
+
+## How it works
+
+The root holds `open` and the pointer `point`. The trigger's `contextmenu` handler fills both; the content positions itself at the point (sinwan-ui-core `floating`) and joins the dismiss-layer stack so only the topmost layer reacts to Escape. A pointerdown inside the menu (or any dismiss-exempt layer) does not close it.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { ContextMenu, ContextMenuCheckboxItem, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuShortcut, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { mount } from "sinwan/renderer";
+import { nextTick, signal } from "sinwan/reactivity";
+
+const pinned = signal(false);
+const log: string[] = [];
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <ContextMenu onOpenChange={(open) => log.push(`open:${open}`)}>
+    <ContextMenuTrigger class="h-40 rounded-md border border-dashed">Right-click the file</ContextMenuTrigger>
+    <ContextMenuContent>
+      <ContextMenuItem onclick={() => log.push("rename")}>Rename <ContextMenuShortcut>F2</ContextMenuShortcut></ContextMenuItem>
+      <ContextMenuSeparator />
+      <ContextMenuCheckboxItem checked={pinned.value} onCheckedChange={(v) => (pinned.value = v)}>Pinned</ContextMenuCheckboxItem>
+    </ContextMenuContent>
+  </ContextMenu>
+), root);
+
+const area = root.querySelector<HTMLElement>("[data-slot=context-menu-trigger]")!;
+const opened = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 40, clientY: 30 });
+area.dispatchEvent(opened);
+await nextTick();
+console.log(opened.defaultPrevented, document.querySelector("[role=menu]")?.getAttribute("data-state")); // true open
+
+const pick = (role: string) => document.querySelector<HTMLElement>(`[role=${role}]`)!;
+pick("menuitemcheckbox").dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+pick("menuitemcheckbox").click();
+await nextTick();
+console.log(pinned.value, document.querySelector("[role=menu]") !== null); // true true
+
+pick("menuitem").click();
+await new Promise((resolve) => setTimeout(resolve, 250));
+console.log(JSON.stringify(log), document.querySelector("[role=menu]")); // ["open:true","rename","open:false"] null
+```
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { mount } from "sinwan/renderer";
+import { nextTick } from "sinwan/reactivity";
+
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <ContextMenu>
+    <ContextMenuTrigger>
+      <button type="button" id="row">invoice-042.pdf</button>
+    </ContextMenuTrigger>
+    <ContextMenuContent>
+      <ContextMenuItem>Rename</ContextMenuItem>
+      <ContextMenuItem>Delete</ContextMenuItem>
+    </ContextMenuContent>
+  </ContextMenu>
+), root);
+const row = root.querySelector<HTMLElement>("#row")!;
+row.focus();
+// The Menu key: a contextmenu event without a pointer.
+row.dispatchEvent(new PointerEvent("contextmenu", { bubbles: true, cancelable: true, pointerType: "" }));
+await nextTick();
+await Promise.resolve();
+const key = (name: string) =>
+  document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
+console.log(document.activeElement?.textContent); // Rename
+key("ArrowDown");
+console.log(document.activeElement?.textContent); // Delete
+key("Escape");
+await nextTick();
+console.log(document.activeElement === row); // true
+```
+
+## Pitfalls
+
+- A context menu should never be the only way to do something: many users never right-click. Keep a visible way too (a row "⋯" dropdown-menu, a toolbar button).
+- The default trigger is a `<div>`: the Menu key / Shift+F10 reach it only through a focusable element inside it (a row button, a `tabindex="0"` tile), or use `asChild` on one.
+- Copies added before 2026-12-03: no keyboard navigation (opening left focus where it was, Arrow keys did nothing) and a keyboard opening was placed at the page corner. They need sinwan-ui-core 2.0.0.
+- The menu is uncontrolled: to close it from code, call `useContextMenu().setOpen(false)` in a custom part, or let an item click close it.
+- Call `event.preventDefault()` in an item's `onclick` to keep the menu open (for example while a confirm runs).
+- **Your copy**: this file lives in your app after `sinwan-ui add context-menu`; edit it freely. To take a registry update, run `sinwan-ui diff context-menu` and apply what you want (`sinwan-ui add context-menu --overwrite` replaces your edits).
+
+## Related
+
+- llms.dropdown-menu.txt, llms.menubar.txt, node_modules/sinwan-ui-core/agents/llms.menu-sub.txt, node_modules/sinwan-ui-core/agents/llms.floating.txt

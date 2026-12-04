@@ -1,5 +1,7 @@
+/** Agent docs: llms.combobox.txt (next to this file). */
 import {
   inject,
+  onMounted,
   onUnmounted,
   provide,
   type InjectionKey,
@@ -9,11 +11,14 @@ import {
   computed,
   effect,
   signal,
+  untrack,
   type Computed,
   type Signal,
 } from "sinwan/reactivity";
 
+import { usePartId } from "sinwan-ui-core/core";
 import { PopoverKey } from "sinwan-ui-core/overlay";
+import { flattenChildren, isSinwanElement } from "sinwan-ui-core/types";
 
 export type ComboboxContext = {
   open: Signal<boolean> | Computed<boolean>;
@@ -21,7 +26,12 @@ export type ComboboxContext = {
   value: Signal<string> | Computed<string>;
   setValue: (value: string, label?: string) => void;
   clearValue: (close: boolean) => void;
-  label: Signal<string>;
+  /** Text of the selected item (registered by the items), else "". */
+  label: Computed<string>;
+  /** Text of the item with `value`, else "". */
+  labelFor: (value: string) => string;
+  /** Items report their text here (from their children, then their element). */
+  registerLabel: (value: string, text: string) => void;
   query: Signal<string>;
   setQuery: (value: string) => void;
   filtering: Signal<boolean>;
@@ -29,8 +39,20 @@ export type ComboboxContext = {
   setItemMatch: (id: symbol, matches: boolean) => void;
   clearItemMatch: (id: symbol) => void;
   multiple: boolean;
-  values: Signal<string[]>;
+  values: Signal<string[]> | Computed<string[]>;
   setValues: (values: string[]) => void;
+  /** Id of the listbox (`aria-controls`). */
+  listId: string;
+  /** The listbox element, set by `ComboboxList`. */
+  listEl: Signal<HTMLElement | null>;
+  /** Value and element id of the highlighted option (keyboard / hover). */
+  highlighted: Signal<{ value: string; id: string } | null>;
+  /** Moves the highlight over the visible, enabled options. */
+  moveHighlight: (to: 1 | -1 | "first" | "selected") => void;
+  /** Highlights `to` as soon as the open list is in the page (after an open or a new query). */
+  requestHighlight: (to: "first" | "selected") => void;
+  /** Picks the highlighted option; false when there is none. */
+  pickHighlighted: () => boolean;
 };
 
 export type ComboboxProps = {
@@ -42,6 +64,12 @@ export type ComboboxProps = {
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
   multiple?: boolean;
+  /** Multiple: the picked values (controlled). */
+  values?: string[];
+  /** Multiple: the picked values at first (uncontrolled). */
+  defaultValues?: string[];
+  /** Multiple: called with the next list on every pick or removal. */
+  onValuesChange?: (values: string[]) => void;
 };
 
 export type ComboboxRootReturn = {
@@ -52,6 +80,12 @@ export type ComboboxRootReturn = {
 export type ComboboxTriggerReturn = {
   setAnchor: (element: HTMLElement | null) => void;
   toggle: () => void;
+  /** ArrowDown / ArrowUp open the list and move the highlight; Enter picks it. */
+  onKeyDown: (event: KeyboardEvent) => void;
+  open: Signal<boolean> | Computed<boolean>;
+  listId: string;
+  /** Id of the highlighted option (`aria-activedescendant`). */
+  activeId: Computed<string | undefined>;
 };
 
 export type ComboboxInputReturn = ComboboxTriggerReturn & {
@@ -70,7 +104,13 @@ export type ComboboxItemProps = {
 export type ComboboxItemReturn = {
   selected: Computed<boolean>;
   matches: Computed<boolean>;
+  highlighted: Computed<boolean>;
+  /** The option element's id. */
+  id: string;
   select: (event: MouseEvent) => void;
+  /** Highlights this option (on pointer move). */
+  highlight: () => void;
+  setItemEl: (element: HTMLElement | null) => void;
 };
 
 const ComboboxKey: InjectionKey<ComboboxContext> = Symbol("sinwan-ui.combobox");
@@ -79,13 +119,38 @@ function itemValueText(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
+/** Text of plain children (strings, numbers, elements around them); "" for anything else. */
+function nodeText(node: SinwanNode | undefined): string {
+  return flattenChildren(node)
+    .map((child) => {
+      if (typeof child === "string" || typeof child === "number") return String(child);
+      if (isSinwanElement(child)) return nodeText(child.children);
+      return "";
+    })
+    .join("")
+    .trim();
+}
+
+/** The `value` of an input event's target ("" for anything else). */
+function targetValue(target: EventTarget | null): string {
+  return target !== null && "value" in target && typeof target.value === "string" ? target.value : "";
+}
+
 function openIfClosed(combobox: ComboboxContext): void {
   if (!combobox.open.value) combobox.setOpen(true);
 }
 
+function optionElements(list: HTMLElement | null): HTMLElement[] {
+  if (!list?.isConnected) return [];
+  return Array.from(
+    list.querySelectorAll<HTMLElement>('[data-slot="combobox-item"]'),
+  ).filter((el) => !el.hasAttribute("disabled"));
+}
+
 /**
- * Combobox value, query, open state, and match counting without default
- * styles. Call from a root combobox component; parts use `useCombobox()`.
+ * Combobox value, query, open state, item labels, highlight and match counting
+ * without default styles. Call from a root combobox component; parts use
+ * `useCombobox()`.
  */
 export function useComboboxRoot(props: ComboboxProps): ComboboxRootReturn {
   const openLocal = signal(props.defaultOpen ?? false);
@@ -100,12 +165,22 @@ export function useComboboxRoot(props: ComboboxProps): ComboboxRootReturn {
   const setValueLocal = (next: string) => {
     if (!("value" in props)) valueLocal.value = next;
   };
-  const label = signal("");
+  const valuesLocal = signal<string[]>(props.defaultValues ?? []);
+  const values =
+    "values" in props ? computed(() => props.values ?? []) : valuesLocal;
+  const labels = signal<ReadonlyMap<string, string>>(new Map());
+  const registerLabel = (itemValue: string, text: string) => {
+    if (!itemValue || !text) return;
+    const current = untrack(() => labels.value);
+    if (current.get(itemValue) === text) return;
+    labels.value = new Map(current).set(itemValue, text);
+  };
   const query = signal("");
   const filtering = signal(false);
-  const values = signal<string[]>([]);
   const itemMatch = new Map<symbol, boolean>();
   const matchCount = signal(0);
+  const listEl = signal<HTMLElement | null>(null);
+  const highlighted = signal<{ value: string; id: string } | null>(null);
 
   const recountMatches = () => {
     let next = 0;
@@ -118,6 +193,14 @@ export function useComboboxRoot(props: ComboboxProps): ComboboxRootReturn {
   const setOpen = (v: boolean) => {
     setOpenLocal(v);
     props.onOpenChange?.(v);
+    if (!v) highlighted.value = null;
+  };
+
+  const highlightElement = (el: HTMLElement | undefined) => {
+    highlighted.value = el
+      ? { value: el.getAttribute("data-value") ?? "", id: el.id }
+      : null;
+    el?.scrollIntoView?.({ block: "nearest" });
   };
 
   const combobox: ComboboxContext = {
@@ -126,16 +209,16 @@ export function useComboboxRoot(props: ComboboxProps): ComboboxRootReturn {
     value,
     setValue: (v: string, text?: string) => {
       setValueLocal(v);
-      if (text !== undefined) label.value = text;
+      if (text !== undefined) registerLabel(v, text);
       query.value = "";
       filtering.value = false;
       props.onValueChange?.(v);
       setOpenLocal(false);
       props.onOpenChange?.(false);
+      highlighted.value = null;
     },
     clearValue: (close: boolean) => {
       setValueLocal("");
-      label.value = "";
       query.value = "";
       filtering.value = !close;
       props.onValueChange?.("");
@@ -144,10 +227,14 @@ export function useComboboxRoot(props: ComboboxProps): ComboboxRootReturn {
         props.onOpenChange?.(false);
       }
     },
-    label,
+    label: computed(() => labels.value.get(value.value) ?? ""),
+    labelFor: (itemValue) => labels.value.get(itemValue) ?? "",
+    registerLabel,
     query,
     setQuery: (v: string) => {
       query.value = v;
+      // The first match is highlighted once the list has re-rendered.
+      combobox.requestHighlight("first");
     },
     filtering,
     matchCount,
@@ -163,9 +250,73 @@ export function useComboboxRoot(props: ComboboxProps): ComboboxRootReturn {
     multiple: props.multiple ?? false,
     values,
     setValues: (next) => {
-      values.value = next;
+      if (!("values" in props)) valuesLocal.value = next;
+      props.onValuesChange?.(next);
+    },
+    listId: usePartId("combobox-list"),
+    listEl,
+    highlighted,
+    moveHighlight: (to) => {
+      const options = optionElements(listEl.value);
+      if (options.length === 0) {
+        highlighted.value = null;
+        return;
+      }
+      if (to === "first") {
+        highlightElement(options[0]);
+        return;
+      }
+      if (to === "selected") {
+        const chosen = options.find((el) => el.getAttribute("aria-selected") === "true");
+        highlightElement(chosen ?? options[0]);
+        return;
+      }
+      const current = untrack(() => highlighted.value);
+      const index = current ? options.findIndex((el) => el.id === current.id) : -1;
+      const next =
+        index === -1
+          ? to === 1
+            ? options[0]
+            : options[options.length - 1]
+          : options[(index + to + options.length) % options.length];
+      highlightElement(next);
+    },
+    requestHighlight: (to) => {
+      pendingHighlight = to;
+      runPendingHighlight();
+    },
+    pickHighlighted: () => {
+      const current = untrack(() => highlighted.value);
+      if (!current || !untrack(() => open.value)) return false;
+      const el = document.getElementById(current.id);
+      if (!el) return false;
+      el.click();
+      return true;
     },
   };
+
+  // A pending highlight waits for the open list to be in the page: the
+  // popover mounts it after the open.
+  let pendingHighlight: "first" | "selected" | null = null;
+  function runPendingHighlight(attempt = 0) {
+    queueMicrotask(() => {
+      if (!pendingHighlight || !untrack(() => open.value)) return;
+      const list = untrack(() => listEl.value);
+      if (!list?.isConnected) {
+        // The portal attaches the list a moment after its ref runs.
+        if (attempt < 10) setTimeout(() => runPendingHighlight(attempt + 1), attempt === 0 ? 0 : 16);
+        return;
+      }
+      const to = pendingHighlight;
+      pendingHighlight = null;
+      combobox.moveHighlight(to);
+    });
+  }
+  effect(() => {
+    void listEl.value;
+    void open.value;
+    runPendingHighlight();
+  });
 
   provide(ComboboxKey, combobox);
 
@@ -197,6 +348,25 @@ export function useComboboxPopoverAnchor(): (element: HTMLElement | null) => voi
   };
 }
 
+/** Keyboard shared by the input, the chips input and the trigger button. */
+function comboboxKeyDown(combobox: ComboboxContext, event: KeyboardEvent): void {
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    const step = event.key === "ArrowDown" ? 1 : -1;
+    if (!combobox.open.value || !combobox.listEl.value?.isConnected) {
+      if (!combobox.open.value) combobox.setOpen(true);
+      // The options render after the open: highlight the selected one then.
+      combobox.requestHighlight("selected");
+      return;
+    }
+    combobox.moveHighlight(step);
+    return;
+  }
+  if (event.key === "Enter" && combobox.pickHighlighted()) {
+    event.preventDefault();
+  }
+}
+
 /**
  * Anchors the popover to an element and toggles the combobox open state;
  * the popover follows it.
@@ -206,12 +376,16 @@ export function useComboboxTrigger(): ComboboxTriggerReturn {
   return {
     setAnchor: useComboboxPopoverAnchor(),
     toggle: () => combobox.setOpen(!combobox.open.value),
+    onKeyDown: (event) => comboboxKeyDown(combobox, event),
+    open: combobox.open,
+    listId: combobox.listId,
+    activeId: computed(() => combobox.highlighted.value?.id),
   };
 }
 
 /**
  * Text input behavior: shows the query while filtering, otherwise the
- * selected label. Emptying the input clears the selection and stays open.
+ * selected item's text. Emptying the input clears the selection and stays open.
  */
 export function useComboboxInput(
   oninput?: (event: Event) => void,
@@ -227,7 +401,7 @@ export function useComboboxInput(
         : combobox.label.value || combobox.value.value,
     ),
     onInput: (event) => {
-      const next = (event.target as HTMLInputElement).value;
+      const next = targetValue(event.target);
       combobox.filtering.value = true;
       combobox.setQuery(next);
       if (next === "") combobox.clearValue(false);
@@ -239,12 +413,23 @@ export function useComboboxInput(
 }
 
 /**
- * Item selection and filter match. Registers its match state so
- * `ComboboxEmpty` knows when nothing matches.
+ * Item selection, filter match and highlight. Registers its text (for the
+ * input's label and the filter) and its match state (for `ComboboxEmpty`).
+ * The filter matches the item's text and its value.
  */
 export function useComboboxItem(props: ComboboxItemProps): ComboboxItemReturn {
   const combobox = useCombobox("ComboboxItem");
   const itemId = Symbol();
+  const id = usePartId("combobox-option");
+  const text = signal(nodeText(props.children));
+  let itemEl: HTMLElement | null = null;
+  effect(() => {
+    combobox.registerLabel(itemValueText(props.value), text.value);
+  });
+  onMounted(() => {
+    const domText = (itemEl?.textContent ?? "").trim();
+    if (domText) text.value = domText;
+  });
   const selected = computed(() => {
     const value = itemValueText(props.value);
     return combobox.multiple
@@ -254,7 +439,8 @@ export function useComboboxItem(props: ComboboxItemProps): ComboboxItemReturn {
   const matches = computed(() => {
     const q = combobox.query.value.trim().toLowerCase();
     if (!q) return true;
-    return itemValueText(props.value).toLowerCase().includes(q);
+    const hay = `${text.value} ${itemValueText(props.value)}`.toLowerCase();
+    return hay.includes(q);
   });
   effect(() => {
     combobox.setItemMatch(itemId, matches.value);
@@ -265,17 +451,29 @@ export function useComboboxItem(props: ComboboxItemProps): ComboboxItemReturn {
   return {
     selected,
     matches,
+    highlighted: computed(() => combobox.highlighted.value?.id === id),
+    id,
     select: (event) => {
       const value = itemValueText(props.value);
-      const text = (event.currentTarget as HTMLElement).innerText.trim();
+      const target = event.currentTarget;
+      const label = target instanceof HTMLElement ? (target.textContent ?? "").trim() : text.value;
       if (combobox.multiple) {
         const next = selected.value
           ? combobox.values.value.filter((v) => v !== value)
           : [...combobox.values.value, value];
+        combobox.registerLabel(value, label);
         combobox.setValues(next);
+        // Ready for the next search.
+        combobox.query.value = "";
       } else {
-        combobox.setValue(value, text);
+        combobox.setValue(value, label);
       }
+    },
+    highlight: () => {
+      combobox.highlighted.value = { value: itemValueText(props.value), id };
+    },
+    setItemEl: (element) => {
+      itemEl = element;
     },
   };
 }
@@ -299,8 +497,7 @@ export function useComboboxChipsInput(
 ): (event: Event) => void {
   const combobox = useCombobox("ComboboxChipsInput");
   return (event) => {
-    const next = (event.target as HTMLInputElement).value;
-    combobox.setQuery(next);
+    combobox.setQuery(targetValue(event.target));
     openIfClosed(combobox);
     oninput?.(event);
   };

@@ -1,3 +1,4 @@
+/** Agent docs: llms.resizable.txt (next to this file). */
 import { cc } from "sinwan/component";
 import { Show } from "sinwan/control-flow";
 import { GripVertical } from "lucide";
@@ -38,6 +39,7 @@ export const ResizablePanel = cc<ResizablePanelProps>((props) => {
   return (
     <div
       data-slot="resizable-panel"
+      id={panel.panelId}
       data-panel-id={panel.panelId}
       data-size={panel.dataSize.value}
       data-collapsed={panel.dataCollapsed.value}
@@ -65,6 +67,10 @@ export const ResizableHandle = cc<ResizableHandleProps>((props) => {
       role="separator"
       aria-orientation={handle.ariaOrientation}
       aria-disabled={handle.ariaDisabled.value}
+      aria-valuenow={handle.valueNow.value}
+      aria-valuemin={handle.valueMin.value}
+      aria-valuemax={handle.valueMax.value}
+      aria-controls={handle.controls.value}
       tabIndex={handle.tabIndex.value}
       class={cn(
         "relative flex w-px touch-none items-center justify-center bg-border ring-offset-background after:absolute after:inset-y-0 after:left-1/2 after:w-1 after:-translate-x-1/2 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden aria-[orientation=horizontal]:h-px aria-[orientation=horizontal]:w-full aria-[orientation=horizontal]:after:left-0 aria-[orientation=horizontal]:after:h-1 aria-[orientation=horizontal]:after:w-full aria-[orientation=horizontal]:after:translate-x-0 aria-[orientation=horizontal]:after:-translate-y-1/2 [&[aria-orientation=horizontal]>div]:rotate-90",
@@ -75,6 +81,7 @@ export const ResizableHandle = cc<ResizableHandleProps>((props) => {
       )}
       style={handle.style.value}
       onpointerdown={handle.onPointerDown}
+      onkeydown={handle.onKeyDown}
     >
       <Show when={handle.showStartExpand} fallback={null}>
         <button

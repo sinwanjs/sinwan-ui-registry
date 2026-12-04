@@ -14,7 +14,12 @@
     {
       "path": "utils.ts",
       "type": "registry:lib",
-      "content": "import { clsx, type ClassValue } from \"clsx\";\nimport { twMerge } from \"tailwind-merge\";\n\n/** @sinwan-pure */\nexport function cn(...inputs: ClassValue[]): string {\n  return twMerge(clsx(inputs));\n}\n"
+      "content": "/** Agent docs: llms.utils.txt (next to this file). */\nimport { clsx, type ClassValue } from \"clsx\";\nimport { twMerge } from \"tailwind-merge\";\n\n/** @sinwan-pure */\nexport function cn(...inputs: ClassValue[]): string {\n  return twMerge(clsx(inputs));\n}\n"
+    },
+    {
+      "path": "llms.utils.txt",
+      "type": "registry:lib",
+      "content": "# sinwan-ui-registry — utils\n\n> Source: src/lib/utils.ts · Import: @/lib/utils · Item: utils (`sinwan-ui add utils`, installed with every component)\n\n## Purpose\n\n`cn(...)`: join class names (strings, arrays, `{ class: condition }` objects, falsy values skipped) and resolve Tailwind conflicts so the **last** class wins. Every component merges its default classes with your `class` through it, which is why `class=\"h-10\"` overrides a default `h-8`.\n\n## API\n\n`cn(...inputs: ClassValue[]): string` — `clsx` then `tailwind-merge`. Annotated `@sinwan-pure`, so the Sinwan compiler treats calls with reactive arguments as derived values.\n\n## How it works\n\n`twMerge(clsx(inputs))`.\n\n## Examples\n\n```ts\n// any environment (Bun)\nimport { cn } from \"@/lib/utils\";\n\nconst active = true;\nconsole.log(cn(\"h-8 px-2\", active && \"bg-primary\", { \"opacity-50\": false }, \"h-10\")); // px-2 bg-primary h-10\n```\n\n## Pitfalls\n\n- Only Tailwind classes are de-duplicated; two custom classes are both kept.\n- **Your copy**: this file lives in your app after `sinwan-ui add utils`; edit it freely. To take a registry update, run `sinwan-ui diff utils` and apply what you want (`sinwan-ui add utils --overwrite` replaces your edits).\n\n## Related\n\n- every component doc: `class` is merged with `cn`\n"
     }
   ]
 }

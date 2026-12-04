@@ -1,3 +1,4 @@
+/** Agent docs: llms.sidebar.txt (next to this file). */
 import {
   getRawProps,
   inject,
@@ -32,7 +33,8 @@ export type SidebarState = "expanded" | "collapsed";
 
 export type SidebarContext = {
   state: () => SidebarState;
-  open: Signal<boolean>;
+  /** Whether the desktop sidebar is open (follows a controlled `open`). Change it with `setOpen`. */
+  open: Computed<boolean>;
   setOpen: (open: boolean) => void;
   openMobile: Signal<boolean>;
   setOpenMobile: (open: boolean) => void;
@@ -47,9 +49,12 @@ export type SidebarProviderProps = JSX.IntrinsicElements["div"] & {
   children?: SinwanNode;
 };
 
+/** A `div` style object (CSS properties and `--custom` properties), from Sinwan's JSX types. */
+type DivStyleObject = Extract<NonNullable<JSX.IntrinsicElements["div"]["style"]>, { [property: `--${string}`]: unknown }>;
+
 export type SidebarRootReturn = {
   context: SidebarContext;
-  style: Computed<Record<string, unknown>>;
+  style: Computed<DivStyleObject>;
   rest: Omit<
     SidebarProviderProps,
     "defaultOpen" | "open" | "onOpenChange" | "class" | "style" | "children"
@@ -61,6 +66,8 @@ export type SidebarTriggerProps = ButtonProps;
 export type SidebarTriggerReturn = {
   rest: Omit<SidebarTriggerProps, "class" | "onclick" | "children">;
   onClick: NonNullable<SidebarTriggerProps["onclick"]>;
+  /** The trigger's `aria-expanded`: the mobile sheet on mobile, else the sidebar. */
+  expanded: Computed<boolean>;
 };
 
 export type SidebarMenuButtonTooltip =
@@ -99,6 +106,21 @@ function persistSidebarOpen(open: boolean): void {
   }
 }
 
+/** An element (checked without `instanceof`, which fails across windows/realms). */
+function isElement(target: EventTarget | null): target is Element {
+  return target !== null && "nodeType" in target && target.nodeType === 1;
+}
+
+/** True when a key event comes from a place that takes text (Ctrl/⌘+B is bold there). */
+function isTypingTarget(target: EventTarget | null): boolean {
+  if (!isElement(target)) return false;
+  return (
+    target.closest(
+      'input, textarea, select, [contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"]',
+    ) !== null
+  );
+}
+
 function readPersistedOpen(fallback: boolean): boolean {
   try {
     const stored = localStorage.getItem(SIDEBAR_COOKIE_NAME);
@@ -128,7 +150,8 @@ export function useSidebarRoot(props: SidebarProviderProps): SidebarRootReturn {
   const isMobile = useIsMobile();
   const openMobile = signal(false);
   const _open = signal(props.open ?? readPersistedOpen(props.defaultOpen ?? true));
-  if (props.open !== undefined) _open.value = props.open;
+  // A controlled `open` wins; `_open` holds the uncontrolled state.
+  const open = computed(() => props.open ?? _open.value);
 
   const setOpen = (value: boolean) => {
     // Uncontrolled: always update the internal signal. Controlled (`open` set):
@@ -148,7 +171,7 @@ export function useSidebarRoot(props: SidebarProviderProps): SidebarRootReturn {
     if (isMobile()) {
       setOpenMobile(!openMobile.value);
     } else {
-      setOpen(!(props.open !== undefined ? props.open : _open.value));
+      setOpen(!open.value);
     }
   };
 
@@ -159,7 +182,9 @@ export function useSidebarRoot(props: SidebarProviderProps): SidebarRootReturn {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (
         event.key === SIDEBAR_KEYBOARD_SHORTCUT &&
-        (event.metaKey || event.ctrlKey)
+        (event.metaKey || event.ctrlKey) &&
+        !event.defaultPrevented &&
+        !isTypingTarget(event.target)
       ) {
         event.preventDefault();
         toggleSidebar();
@@ -170,11 +195,8 @@ export function useSidebarRoot(props: SidebarProviderProps): SidebarRootReturn {
   });
 
   const context: SidebarContext = {
-    state: () =>
-      (props.open !== undefined ? props.open : _open.value)
-        ? "expanded"
-        : "collapsed",
-    open: _open,
+    state: () => (open.value ? "expanded" : "collapsed"),
+    open,
     setOpen,
     openMobile,
     setOpenMobile,
@@ -183,8 +205,9 @@ export function useSidebarRoot(props: SidebarProviderProps): SidebarRootReturn {
   };
   provide(SidebarKey, context);
 
-  const style = computed<Record<string, unknown>>(() => {
-    const userStyle = props.style;
+  const style = computed<DivStyleObject>(() => {
+    // A reactive style (signal, getter) is read here; a string style is not merged.
+    const userStyle = resolve(props.style);
     return {
       "--sidebar-width": SIDEBAR_WIDTH,
       "--sidebar-width-icon": SIDEBAR_WIDTH_ICON,
@@ -225,7 +248,7 @@ export function useSidebarSheetSync(props: SidebarSheetSyncProps): void {
 export function useSidebarTrigger(
   props: SidebarTriggerProps,
 ): SidebarTriggerReturn {
-  const { toggleSidebar } = useSidebar();
+  const { toggleSidebar, isMobile, open, openMobile } = useSidebar();
   const {
     class: _className,
     onclick: _onclick,
@@ -239,7 +262,11 @@ export function useSidebarTrigger(
     toggleSidebar();
   };
 
-  return { rest, onClick };
+  return {
+    rest,
+    onClick,
+    expanded: computed(() => (isMobile() ? openMobile.value : open.value)),
+  };
 }
 
 /** Active state and collapsed-only tooltip visibility for a menu button. */

@@ -1,0 +1,43 @@
+# sinwan-ui-registry — use-mobile
+
+> Source: src/hooks/use-mobile.ts · Import: @/hooks/use-mobile · Item: use-mobile (`sinwan-ui add use-mobile`, used by the sidebar)
+
+## Purpose
+
+`useIsMobile()`: whether the viewport is narrower than the mobile breakpoint (768px), kept up to date on resize. The sidebar uses it to switch to a sheet on phones.
+
+## API
+
+- `useIsMobile(): () => boolean` — call during component setup; read `isMobile()` where you need it (in JSX it is live).
+- `MOBILE_BREAKPOINT` — `768`.
+
+## How it works
+
+A signal starts `false`; on mount it reads `window.innerWidth` and listens to `matchMedia("(max-width: 767px)")` changes; the listener is removed on unmount.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { useIsMobile, MOBILE_BREAKPOINT } from "@/hooks/use-mobile";
+import { mount } from "sinwan/renderer";
+
+function Layout() {
+  const isMobile = useIsMobile();
+  return <p>{isMobile() ? "mobile" : "desktop"}</p>;
+}
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(Layout, root);
+await Promise.resolve();
+console.log(MOBILE_BREAKPOINT, window.innerWidth < MOBILE_BREAKPOINT ? "narrow window" : "wide window", root.textContent === (window.innerWidth < MOBILE_BREAKPOINT ? "mobile" : "desktop")); // 768 wide window true
+```
+
+## Pitfalls
+
+- It is `false` on the server and until mount: render a layout that works for both, or the first paint on a phone shows the desktop layout.
+- **Your copy**: this file lives in your app after `sinwan-ui add use-mobile`; edit it freely. To take a registry update, run `sinwan-ui diff use-mobile` and apply what you want (`sinwan-ui add use-mobile --overwrite` replaces your edits).
+
+## Related
+
+- llms.sidebar.txt — the main user

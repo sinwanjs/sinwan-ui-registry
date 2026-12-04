@@ -1,3 +1,4 @@
+/** Agent docs: llms.separator.txt (next to this file). */
 import { cn } from "../../lib/utils";
 
 type SeparatorProps = JSX.IntrinsicElements["div"] & {

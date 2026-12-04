@@ -1,3 +1,4 @@
+/** Agent docs: llms.message-scroller.txt (next to this file). */
 import { cc, type SinwanComponent, type SinwanNode } from "sinwan/component";
 import { ArrowDown } from "lucide";
 

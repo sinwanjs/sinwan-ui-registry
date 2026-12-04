@@ -1,3 +1,4 @@
+/** Agent docs: llms.data-table.txt (next to this file). */
 export * from "./data-table-features";
 export * from "./data-table-node";
 export { DataTableColumnHeader } from "./data-table-column-header";
@@ -7,10 +8,12 @@ export { DataTableSelectAll, DataTableSelectRow } from "./data-table-select";
 export { DataTable } from "./data-table";
 export {
   CUSTOM_PAGE_SIZE,
+  DEFAULT_DATA_TABLE_LABELS,
   DEFAULT_DATA_TABLE_PAGE_SIZES,
   useDataTable,
   useDataTableColumnHeader,
   useDataTableColumnToggle,
+  useDataTableLabels,
   useDataTablePagination,
   useDataTableSelectAll,
   useDataTableSelectRow,
@@ -22,6 +25,7 @@ export {
   type DataTableColumnToggleReturn,
   type DataTableHeaderGroup,
   type DataTableHostProps,
+  type DataTableLabels,
   type DataTablePaginationHostProps,
   type DataTablePaginationProps,
   type DataTablePaginationReturn,
@@ -34,5 +38,6 @@ export {
   type DataTableVirtualOptions,
   type DataTableVirtualSheetProps,
   type DataTableVirtualSheetReturn,
+  type ResolvedDataTableLabels,
   type ResolvedDataTableVirtual,
 } from "./useDataTable";

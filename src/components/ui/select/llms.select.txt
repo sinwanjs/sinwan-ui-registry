@@ -1,0 +1,114 @@
+# sinwan-ui-registry — select
+
+> Source: src/components/ui/select/ (index.ts, select.tsx, useSelect.ts) · Import: @/components/ui/select · Item: select (`sinwan-ui add select`)
+
+## Purpose
+
+A styled single-value picker (currency, status, page size): a trigger button that shows the selected label and opens a `role="listbox"` of options below it. Use native-select when you want the browser's own picker (mobile wheels, form submission without JS).
+
+## API
+
+- `Select(props: SelectProps)` — `{ value?, defaultValue?, onValueChange?, open?, defaultOpen?, onOpenChange?, placeholder?, children }`. Passing `value` (or `open`) makes it controlled: update your signal in `onValueChange`.
+- `SelectTrigger(props)` — every `<button>` attribute except `type` (`disabled`, `aria-invalid`, `aria-label`, `id`, `ref`, `onclick` — call `event.preventDefault()` to stop it opening), plus `size?: "sm" | "default"`; renders `aria-haspopup="listbox"`, `aria-expanded`, `aria-controls` (while open) and a chevron; ArrowDown / ArrowUp on it open the list. A pick (click or Enter) closes the list and focuses the trigger again.
+- `SelectValue({ placeholder?, class? })` — the selected item's text; when nothing is selected, `placeholder`, then the root `placeholder` (`data-placeholder` is set, so the trigger mutes it).
+- `SelectContent({ align?: "start" | "center" | "end", position?: "popper" | "item-aligned", class?, children })` — portaled `role="listbox"` (with an `id`) below the trigger, at least as wide as it; scroll chevrons appear when the list overflows (hold to scroll).
+- `SelectItem(props: SelectItemProps)` — `{ value, disabled?, class?, children }`, a `role="option"` `<button>` with `aria-selected` and a check mark; a click picks it and closes the list.
+- `SelectGroup`, `SelectLabel`, `SelectSeparator`, `SelectScrollUpButton`, `SelectScrollDownButton` (already rendered by `SelectContent`).
+- Hooks for custom parts:
+  - `useSelectRoot(props)` / `useSelect()` → `SelectContext` (`open`, `setOpen`, `value`, `setValue`, `label`, `registerItem`, element signals, `canScrollUp/Down`, `listboxId`).
+  - `useSelectValue(placeholder?)` → `SelectValueReturn` (`empty`, `text`); `useSelectTrigger()` → `SelectTriggerReturn` (`open`, `toggle`, `setTrigger`, `onKeyDown`, `listboxId`).
+  - `useSelectContent(options?: SelectContentOptions)` → `SelectContentReturn` (`state`, `side`, `style`, `setContent`, `bindViewport`, `onPointerDown`, `closedItemsHost`, `listboxId`).
+  - `useSelectItem(props)` → `SelectItemReturn` (`selected`, `select`, `setItem`); `useSelectScrollButton(direction: SelectScrollDirection)` → visibility signal.
+
+## How it works
+
+Items register their text with the root when they mount. While the list is closed, `SelectContent` renders its children into a detached element (`closedItemsHost`), so the trigger shows the selected label before the first open. Opening focuses the selected item (else the first enabled one). While open: ArrowDown/ArrowUp move focus over enabled items, Home / End jump, a typed letter moves to the next item starting with it, Enter picks the focused one (focus returns to the trigger), Escape closes and refocuses the trigger, Tab closes and continues from the trigger, and a pointerdown outside closes it (topmost dismiss layer only, so a select inside a dialog closes alone).
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { mount } from "sinwan/renderer";
+import { nextTick, signal } from "sinwan/reactivity";
+
+const currency = signal("eur");
+const locked = signal(false);
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <Select value={currency.value} onValueChange={(next) => (currency.value = next)}>
+    <SelectTrigger aria-label="Currency" disabled={locked.value} class="w-40"><SelectValue placeholder="Currency" /></SelectTrigger>
+    <SelectContent>
+      <SelectItem value="eur">Euro</SelectItem>
+      <SelectItem value="usd">Dollar</SelectItem>
+      <SelectItem value="mad" disabled>Dirham</SelectItem>
+    </SelectContent>
+  </Select>
+), root);
+await nextTick();
+const trigger = root.querySelector<HTMLButtonElement>("[data-slot=select-trigger]")!;
+console.log(trigger.textContent); // Euro
+
+trigger.focus();
+const key = (name: string) =>
+  document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
+key("ArrowDown"); // opens the list on the selected item
+await nextTick();
+await Promise.resolve();
+console.log(document.activeElement?.textContent, trigger.getAttribute("aria-haspopup")); // Euro listbox
+key("End"); // Dollar (Dirham is disabled and skipped)
+console.log(document.activeElement?.textContent); // Dollar
+key("Enter");
+await new Promise((resolve) => setTimeout(resolve, 250));
+console.log(currency.value, trigger.textContent, document.querySelector("[role=listbox]"), document.activeElement === trigger); // usd Dollar null true
+
+locked.value = true;
+await nextTick();
+console.log(trigger.disabled); // true
+```
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+// Uncontrolled, with a root placeholder.
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { mount } from "sinwan/renderer";
+import { nextTick } from "sinwan/reactivity";
+
+let status = "";
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <Select placeholder="Status" onValueChange={(next) => (status = next)}>
+    <SelectTrigger size="sm"><SelectValue /></SelectTrigger>
+    <SelectContent align="start">
+      <SelectGroup>
+        <SelectLabel>Order</SelectLabel>
+        <SelectItem value="open">Open</SelectItem>
+        <SelectItem value="paid">Paid</SelectItem>
+      </SelectGroup>
+    </SelectContent>
+  </Select>
+), root);
+await nextTick();
+const trigger = root.querySelector<HTMLElement>("[data-slot=select-trigger]")!;
+console.log(trigger.textContent, trigger.querySelector("[data-placeholder]") !== null); // Status true
+trigger.click();
+await nextTick();
+[...document.querySelectorAll<HTMLElement>("[role=option]")].find((el) => el.textContent?.includes("Paid"))!.click();
+await nextTick();
+console.log(status, trigger.textContent); // paid Paid
+```
+
+## Pitfalls
+
+- Give the trigger a name: an `aria-label`, or a `<Label for>` + `id`.
+- Copies added before 2026-12-03: a pick left focus on `<body>` (refocusing the trigger in `onValueChange` was the workaround — remove it after updating), opening kept focus on the trigger, ArrowDown started at the first item, there was no typeahead / Home / End, and the trigger had no `aria-haspopup` / `aria-controls`.
+- Values are strings. Map numbers yourself (`value={String(size.value)}`, `onValueChange={(v) => (size.value = Number(v))}`).
+- Controlled without updating the signal in `onValueChange` means the pick is ignored — the trigger keeps showing the old value.
+- The item's label is its text content; icons in an item are fine, but the trigger shows text only.
+- **Your copy**: this file lives in your app after `sinwan-ui add select`; edit it freely. To take a registry update, run `sinwan-ui diff select` and apply what you want (`sinwan-ui add select --overwrite` replaces your edits).
+
+## Related
+
+- llms.native-select.txt, llms.combobox.txt, llms.field.txt, llms.label.txt, node_modules/sinwan-ui-core/agents/llms.floating.txt, node_modules/sinwan-ui-core/agents/llms.dismiss.txt

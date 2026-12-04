@@ -1,3 +1,4 @@
+/** Agent docs: llms.pagination.txt (next to this file). */
 import { ChevronLeft, ChevronRight, MoreHorizontal } from "lucide";
 import type { SinwanNode } from "sinwan/component";
 
@@ -122,7 +123,6 @@ function PaginationEllipsis({
 }: JSX.IntrinsicElements["span"]) {
   return (
     <span
-      aria-hidden
       data-slot="pagination-ellipsis"
       class={cn(
         "flex size-8 items-center justify-center [&_svg:not([class*='size-'])]:size-4",
@@ -130,7 +130,7 @@ function PaginationEllipsis({
       )}
       {...props}
     >
-      <Icon icon={MoreHorizontal} />
+      <Icon icon={MoreHorizontal} aria-hidden="true" />
       <span class="sr-only">More pages</span>
     </span>
   );

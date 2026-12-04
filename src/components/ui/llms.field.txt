@@ -1,0 +1,59 @@
+# sinwan-ui-registry — field
+
+> Source: src/components/ui/field.tsx · Import: @/components/ui/field · Item: field (`sinwan-ui add field`)
+
+## Purpose
+
+Form layout: a `Field` stacks (or lines up) a label, the control, a description and the error message; `FieldSet`/`FieldLegend`/`FieldGroup` group fields; `FieldSeparator` divides sections ("or continue with").
+
+## API
+
+- `Field(props)` — `div` props + `{ orientation?: "vertical" | "horizontal" | "responsive" }` (default vertical); `<div role="group" data-slot="field" data-orientation>`. Put `data-invalid` / `data-disabled` on it to style its parts.
+- `FieldLabel` (a `Label`), `FieldTitle` (a `div` styled like a label), `FieldDescription` (a `<p>`), `FieldContent` (a column next to a checkbox or switch).
+- `FieldError({ children?, errors? })` — the error message (`<div role="alert" data-slot="field-error">`): the children, or the unique `message`s of `errors` (one as text, several as a list); renders nothing when empty. Computed once, when it mounts (see Pitfalls).
+- `FieldSet` (`<fieldset>`), `FieldLegend({ variant?: "legend" | "label" })`, `FieldGroup` (vertical stack of fields), `FieldSeparator({ children? })` (a line, with optional centered text).
+
+## How it works
+
+Styled elements; `FieldError` computes its content from `children`/`errors` in its component body, which runs once.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { mount } from "sinwan/renderer";
+import { nextTick, signal } from "sinwan/reactivity";
+
+const errors = signal<{ message?: string }[]>([]);
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <Field data-invalid={errors.value.length > 0 ? "" : undefined}>
+    <FieldLabel for="email">Email</FieldLabel>
+    <Input id="email" aria-invalid={errors.value.length > 0} />
+    <FieldDescription>We send the receipt here.</FieldDescription>
+    <FieldError errors={errors.value} />
+  </Field>
+), root);
+console.log(root.querySelector("[data-slot=field-error]")); // null
+errors.value = [{ message: "Email is required" }, { message: "Email is required" }];
+await nextTick();
+const error = root.querySelector("[data-slot=field-error]")!;
+console.log(error.getAttribute("role"), error.textContent); // alert Email is required
+errors.value = [];
+await nextTick();
+console.log(root.querySelector("[data-slot=field-error]")); // null
+```
+
+## Pitfalls
+
+- `FieldError` follows `errors` and its children: it renders nothing while both are empty, so it can stay in the JSX. Copies added before 2026-12-03: it kept what it showed at mount (render it conditionally there).
+- Link the label and the control yourself (`for` + `id`), and point `aria-describedby` at the description/error ids if you want them read with the control.
+- `FieldTitle` uses `data-slot="field-label"` like `FieldLabel`: selectors on that slot match both.
+- **Your copy**: this file lives in your app after `sinwan-ui add field`; edit it freely. To take a registry update, run `sinwan-ui diff field` and apply what you want (`sinwan-ui add field --overwrite` replaces your edits).
+
+## Related
+
+- llms.label.txt, llms.input.txt, llms.checkbox.txt, llms.switch.txt

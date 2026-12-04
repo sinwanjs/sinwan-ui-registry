@@ -1,0 +1,44 @@
+# sinwan-ui-registry — toggle
+
+> Source: src/components/ui/toggle.tsx · Import: @/components/ui/toggle · Item: toggle (`sinwan-ui add toggle`)
+
+## Purpose
+
+A two-state button ("Bold", "Mute", "Pin"): pressed or not, controlled or not, in two variants and three sizes.
+
+## API
+
+- `Toggle(props)` — `{ pressed?, defaultPressed?, onPressedChange?(pressed), disabled?, variant?: "default" | "outline", size?: "default" | "sm" | "lg", class?, children, aria-* }`; a button with `aria-pressed` and `data-state="on|off"`.
+- `toggleVariants({ variant, size })` — the class string (also used by `ToggleGroupItem`).
+
+## How it works
+
+A styled wrapper over sinwan-ui-core `ToggleRoot` (node_modules/sinwan-ui-core/agents/llms.controls.txt).
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Toggle } from "@/components/ui/toggle";
+import { mount } from "sinwan/renderer";
+import { nextTick, signal } from "sinwan/reactivity";
+
+const bold = signal(false);
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => <Toggle variant="outline" size="sm" aria-label="Bold" pressed={bold.value} onPressedChange={(v) => (bold.value = v)}>B</Toggle>, root);
+const button = root.querySelector("button")!;
+button.click();
+await nextTick();
+console.log(bold.value, button.getAttribute("aria-pressed"), button.getAttribute("data-state")); // true true on
+```
+
+## Pitfalls
+
+- An icon-only toggle needs an `aria-label` that names the feature ("Bold"), not the state.
+- Copies added before 2026-12-03: a dynamic `class` (and `variant` / `size`) was read once at mount.
+- **Your copy**: this file lives in your app after `sinwan-ui add toggle`; edit it freely. To take a registry update, run `sinwan-ui diff toggle` and apply what you want (`sinwan-ui add toggle --overwrite` replaces your edits).
+
+## Related
+
+- llms.toggle-group.txt, node_modules/sinwan-ui-core/agents/llms.controls.txt

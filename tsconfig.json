@@ -38,7 +38,8 @@
   },
   "include": [
     "src/**/*",
-    "__tests__/**/*"
+    "__tests__/**/*",
+    "scripts/**/*"
   ],
   "exclude": [
     "node_modules",

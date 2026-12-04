@@ -1,3 +1,4 @@
+/** Agent docs: llms.avatar.txt (next to this file). */
 import { cc, type SinwanComponent, type SinwanNode } from "sinwan/component";
 import { Show } from "sinwan/control-flow";
 

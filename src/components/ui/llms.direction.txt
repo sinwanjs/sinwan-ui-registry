@@ -1,0 +1,46 @@
+# sinwan-ui-registry — direction
+
+> Source: src/components/ui/direction.tsx · Import: @/components/ui/direction · Item: direction (`sinwan-ui add direction`)
+
+## Purpose
+
+Right-to-left support for the components: `DirectionProvider` sets `dir` on a wrapper and tells keyboard-driven parts (tabs, radio groups, menus, sliders) to swap Left/Right; `useDirection()` reads it in your own components.
+
+## API
+
+Re-exports of sinwan-ui-core's direction module:
+
+- `DirectionProvider({ dir?: "ltr" | "rtl", children })` — a `<div dir data-slot="direction-provider">`.
+- `useDirection()` — a computed direction (`"ltr"` without a provider): read `.value`.
+
+## How it works
+
+See node_modules/sinwan-ui-core/agents/llms.direction.txt (the implementation).
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { DirectionProvider, useDirection } from "@/components/ui/direction";
+import { mount } from "sinwan/renderer";
+
+function Label() {
+  const dir = useDirection();
+  return <span>{dir.value}</span>;
+}
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => <DirectionProvider dir="rtl"><Label /></DirectionProvider>, root);
+console.log(root.querySelector("[data-slot=direction-provider]")?.getAttribute("dir"), root.textContent); // rtl rtl
+```
+
+## Pitfalls
+
+- Set the direction once, near the root (from the active locale), so every component below agrees with the page.
+- Use logical classes (`ms-2`, `ps-4`, `start-0`, `rtl:rotate-180` for arrows) in your own markup.
+- **Your copy**: this file lives in your app after `sinwan-ui add direction`; edit it freely. To take a registry update, run `sinwan-ui diff direction` and apply what you want (`sinwan-ui add direction --overwrite` replaces your edits).
+
+## Related
+
+- node_modules/sinwan-ui-core/agents/llms.direction.txt
+- llms.tabs.txt, llms.radio-group.txt — RTL arrow keys

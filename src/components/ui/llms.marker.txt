@@ -1,0 +1,49 @@
+# sinwan-ui-registry — marker
+
+> Source: src/components/ui/marker.tsx · Import: @/components/ui/marker · Item: marker (`sinwan-ui add marker`)
+
+## Purpose
+
+An inline marker line with an icon and muted text, for annotations and dividers in feeds and chats ("Edited", "— Today —", a link to a related item).
+
+## API
+
+- `Marker(props)` — `div` props + `{ variant?: "default" | "separator" | "border", asChild? }`; `data-slot="marker"`, `data-variant`. `separator` draws lines on both sides of the content; `border` underlines it.
+- `MarkerIcon` — a `span` for the icon (`aria-hidden="true"`), `data-slot="marker-icon"`.
+- `MarkerContent` — the text, `data-slot="marker-content"`.
+- `markerVariants({ variant })` — the class string.
+
+## How it works
+
+Styled elements; links inside are underlined and darken on hover.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
+import { Icon } from "@/lib/icons";
+import { Clock } from "lucide";
+import { mount } from "sinwan/renderer";
+
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <Marker variant="separator">
+    <MarkerIcon><Icon icon={Clock} /></MarkerIcon>
+    <MarkerContent>Today</MarkerContent>
+  </Marker>
+), root);
+const marker = root.querySelector("[data-slot=marker]")!;
+console.log(marker.getAttribute("data-variant"), marker.querySelector("[data-slot=marker-icon]")?.getAttribute("aria-hidden"), marker.textContent); // separator true Today
+```
+
+## Pitfalls
+
+- Copies added before 2026-12-03: `Marker` copied its props into an object at mount, so `variant={kind.value}` kept its first value.
+- The icon is hidden from screen readers: the text must say everything.
+- **Your copy**: this file lives in your app after `sinwan-ui add marker`; edit it freely. To take a registry update, run `sinwan-ui diff marker` and apply what you want (`sinwan-ui add marker --overwrite` replaces your edits).
+
+## Related
+
+- llms.message.txt, llms.bubble.txt — chat layouts

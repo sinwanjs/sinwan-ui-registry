@@ -1,0 +1,56 @@
+# sinwan-ui-registry — attachment
+
+> Source: src/components/ui/attachment.tsx · Import: @/components/ui/attachment · Item: attachment (`sinwan-ui add attachment`)
+
+## Purpose
+
+A file attachment tile (chat composer, upload list): an icon or image preview, name and size, actions (remove, retry), an upload state, and a full-tile click target to open the file.
+
+## API
+
+- `Attachment(props)` — `div` props + `{ state?: "idle" | "uploading" | "processing" | "error" | "done" = "done", size?: "default" | "sm" | "xs", orientation?: "horizontal" | "vertical" }`; `data-slot="attachment"`, `data-state`, `data-size`, `data-orientation` (style the states with `data-[state=error]:…`).
+- `AttachmentMedia(props)` — `{ variant?: "icon" | "image" }`; `AttachmentContent`, `AttachmentTitle`, `AttachmentDescription` (spans).
+- `AttachmentActions` — the actions row; `AttachmentAction(props: ButtonProps)` — a `Button` (`ghost`, `icon-xs` by default), `data-slot="attachment-action"`.
+- `AttachmentTrigger(props)` — a transparent `<button type="button">` covering the tile (or your element with `asChild`), under the actions.
+- `AttachmentGroup` — a row of attachments.
+
+## How it works
+
+Styled elements; the trigger is absolutely positioned (`inset-0 z-10`) so the whole tile is clickable while actions stay on top.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Attachment, AttachmentAction, AttachmentActions, AttachmentContent, AttachmentDescription, AttachmentGroup, AttachmentTitle, AttachmentTrigger } from "@/components/ui/attachment";
+import { mount } from "sinwan/renderer";
+import { nextTick, signal } from "sinwan/reactivity";
+
+const state = signal<"uploading" | "done">("uploading");
+let opened = 0;
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <AttachmentGroup>
+    <Attachment state={state.value}>
+      <AttachmentTrigger aria-label="Open invoice.pdf" onclick={() => opened++} />
+      <AttachmentContent><AttachmentTitle>invoice.pdf</AttachmentTitle><AttachmentDescription>120 KB</AttachmentDescription></AttachmentContent>
+      <AttachmentActions><AttachmentAction aria-label="Remove">×</AttachmentAction></AttachmentActions>
+    </Attachment>
+  </AttachmentGroup>
+), root);
+state.value = "done";
+await nextTick();
+(root.querySelector("[data-slot=attachment-trigger]") as HTMLButtonElement).click();
+console.log(root.querySelector("[data-slot=attachment]")?.getAttribute("data-state"), opened, root.querySelector("[data-slot=attachment-trigger]")?.getAttribute("type")); // done 1 button
+```
+
+## Pitfalls
+
+- Give `AttachmentTrigger` an `aria-label` (it has no text), and each icon `AttachmentAction` one too.
+- Copies added before 2026-12-03: `AttachmentTrigger` read its props once at mount (a later `class` change was not applied).
+- **Your copy**: this file lives in your app after `sinwan-ui add attachment`; edit it freely. To take a registry update, run `sinwan-ui diff attachment` and apply what you want (`sinwan-ui add attachment --overwrite` replaces your edits).
+
+## Related
+
+- llms.button.txt, llms.progress.txt (upload progress), llms.message.txt

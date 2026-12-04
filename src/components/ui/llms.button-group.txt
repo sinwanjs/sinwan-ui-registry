@@ -1,0 +1,51 @@
+# sinwan-ui-registry — button-group
+
+> Source: src/components/ui/button-group.tsx · Import: @/components/ui/button-group · Item: button-group (`sinwan-ui add button-group`)
+
+## Purpose
+
+Joins buttons, inputs and selects into one segmented control (shared borders, only the outer corners rounded), horizontal or vertical, with optional text segments and separators.
+
+## API
+
+- `ButtonGroup(props)` — `div` props + `{ orientation?: "horizontal" | "vertical" }` (default horizontal). Renders `<div role="group" data-slot="button-group" data-orientation>`.
+- `ButtonGroupText(props)` — a text/label segment (`div` props + `asChild?`).
+- `ButtonGroupSeparator(props: SeparatorProps)` — a `Separator` between segments (default `orientation="vertical"`), `data-slot="button-group-separator"`.
+- `buttonGroupVariants({ orientation })` — the class string.
+
+## How it works
+
+Pure styling: the group's classes remove inner borders and radii of its children (`*:` and `in-data-[slot=button-group]` selectors in Button/Input).
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Button } from "@/components/ui/button";
+import { ButtonGroup, ButtonGroupSeparator, ButtonGroupText } from "@/components/ui/button-group";
+import { mount } from "sinwan/renderer";
+
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <ButtonGroup aria-label="Zoom">
+    <ButtonGroupText>Zoom</ButtonGroupText>
+    <Button variant="outline">−</Button>
+    <ButtonGroupSeparator />
+    <Button variant="outline">+</Button>
+  </ButtonGroup>
+), root);
+const group = root.querySelector("[data-slot=button-group]")!;
+console.log(group.getAttribute("role"), group.querySelectorAll("button").length, group.querySelector("[data-slot=button-group-separator]")?.getAttribute("data-orientation")); // group 2 vertical
+```
+
+## Pitfalls
+
+- Copies added before 2026-12-03: `ButtonGroupText` copied its props into an object at mount (a later `class` was not applied) and had no `data-slot`; it now has `data-slot="button-group-text"`.
+- Give the group an accessible name (`aria-label`) when its purpose is not obvious from the buttons.
+- `orientation` is a design variant: it does not add arrow-key navigation (use `ToggleGroup` for a keyboard-navigable set).
+- **Your copy**: this file lives in your app after `sinwan-ui add button-group`; edit it freely. To take a registry update, run `sinwan-ui diff button-group` and apply what you want (`sinwan-ui add button-group --overwrite` replaces your edits).
+
+## Related
+
+- llms.button.txt, llms.separator.txt, llms.toggle-group.txt

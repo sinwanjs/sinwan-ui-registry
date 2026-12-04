@@ -1,0 +1,44 @@
+# sinwan-ui-registry — label
+
+> Source: src/components/ui/label.tsx · Import: @/components/ui/label · Item: label (`sinwan-ui add label`)
+
+## Purpose
+
+A styled `<label>` (small, medium weight, no text selection) that dims itself when its field is disabled: next to a `peer` input with `disabled`, or inside a `group` with `data-disabled="true"` (as `Field` sets).
+
+## API
+
+`Label(props: JSX.IntrinsicElements["label"])` — `for`, children, `class` (merged with `cn`). Renders `<label data-slot="label">`.
+
+## How it works
+
+A function component spreading your props on `<label>`; the disabled look comes from Tailwind `peer-disabled:` / `group-data-[disabled=true]:` classes.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { mount } from "sinwan/renderer";
+
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <div class="grid gap-2">
+    <Label for="name">Name</Label>
+    <Input id="name" />
+  </div>
+), root);
+const label = root.querySelector("label")!;
+console.log(label.dataset.slot, label.htmlFor, document.getElementById(label.htmlFor)?.dataset.slot); // label name input
+```
+
+## Pitfalls
+
+- Link it with `for` + the input's `id` (or wrap the input): a label next to an input is not associated by itself.
+- **Your copy**: this file lives in your app after `sinwan-ui add label`; edit it freely. To take a registry update, run `sinwan-ui diff label` and apply what you want (`sinwan-ui add label --overwrite` replaces your edits).
+
+## Related
+
+- llms.input.txt, llms.field.txt

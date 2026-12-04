@@ -1,3 +1,4 @@
+/** Agent docs: llms.dropdown-menu.txt (next to this file). */
 import {
   inject,
   onMounted,
@@ -14,7 +15,9 @@ import {
   type FloatingStyle,
   type Placement,
 } from "sinwan-ui-core/floating";
-import { isDismissExemptPointerTarget } from "sinwan-ui-core/dismiss";
+import { usePartId } from "sinwan-ui-core/core";
+import { isDismissExemptPointerTarget, useDismissLayer } from "sinwan-ui-core/dismiss";
+import { isKeyboardClick, useMenuFocus } from "sinwan-ui-core/menu";
 import {
   createMenuSubApi,
   createMenuSubTriggerHandlers,
@@ -27,6 +30,10 @@ export type DropdownMenuContext = {
   open: Signal<boolean> | Computed<boolean>;
   setOpen: (value: boolean) => void;
   triggerEl: Signal<HTMLElement | null>;
+  /** Id of the menu element (`aria-controls`). */
+  contentId: string;
+  /** Set when a key opened the menu: its first item gets focus. */
+  openedByKeyboard: boolean;
 };
 
 export type DropdownMenuProps = {
@@ -38,7 +45,11 @@ export type DropdownMenuProps = {
 
 export type DropdownMenuTriggerReturn = {
   open: Signal<boolean> | Computed<boolean>;
-  toggle: () => void;
+  /** Click handler; pass the event so a keyboard activation focuses the first item. */
+  toggle: (event?: MouseEvent) => void;
+  /** ArrowDown / ArrowUp open the menu with its first item focused. */
+  onKeyDown: (event: KeyboardEvent) => void;
+  contentId: string;
   setTrigger: (element: HTMLElement | null) => void;
 };
 
@@ -55,6 +66,10 @@ export type DropdownMenuContentReturn = {
   side: Signal<Placement>;
   style: Signal<FloatingStyle>;
   setContent: (element: HTMLElement | null) => void;
+  /** The menu element's id. */
+  id: string;
+  /** Arrow keys, Home / End, typeahead and Tab inside the menu. */
+  onKeyDown: (event: KeyboardEvent) => void;
 };
 
 export type DropdownMenuItemOptions = {
@@ -129,6 +144,8 @@ export function useDropdownMenuRoot(props: DropdownMenuProps): DropdownMenuConte
       props.onOpenChange?.(v);
     },
     triggerEl: signal<HTMLElement | null>(null),
+    contentId: usePartId("dropdown-menu"),
+    openedByKeyboard: false,
   };
   provide(DropdownMenuKey, context);
   return context;
@@ -153,7 +170,18 @@ export function useDropdownMenuTrigger(): DropdownMenuTriggerReturn {
   const menu = useDropdownMenu("DropdownMenuTrigger");
   return {
     open: menu.open,
-    toggle: () => menu.setOpen(!menu.open.value),
+    toggle: (event) => {
+      if (!menu.open.value) menu.openedByKeyboard = event ? isKeyboardClick(event) : false;
+      menu.setOpen(!menu.open.value);
+    },
+    onKeyDown: (event) => {
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+      event.preventDefault();
+      if (menu.open.value) return;
+      menu.openedByKeyboard = true;
+      menu.setOpen(true);
+    },
+    contentId: menu.contentId,
     setTrigger: (element) => {
       menu.triggerEl.value = element;
     },
@@ -182,6 +210,17 @@ export function useDropdownMenuContent(
     }),
   });
 
+  // Focus moves into the menu when it opens and back to the trigger on close.
+  const focus = useMenuFocus({
+    open: () => menu.open.value,
+    content: contentEl,
+    trigger: menu.triggerEl,
+    close: () => menu.setOpen(false),
+    openedByKeyboard: () => menu.openedByKeyboard,
+  });
+
+  // Only the topmost open layer handles Escape (a menu in a dialog closes alone).
+  const layer = useDismissLayer(() => menu.open.value);
   onMounted(() => {
     function onDoc(e: MouseEvent) {
       if (!menu.open.value) return;
@@ -195,7 +234,7 @@ export function useDropdownMenuContent(
       menu.setOpen(false);
     }
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") menu.setOpen(false);
+      if (e.key === "Escape" && menu.open.value && layer.isTop()) menu.setOpen(false);
     }
     document.addEventListener("pointerdown", onDoc);
     document.addEventListener("keydown", onKey);
@@ -213,6 +252,8 @@ export function useDropdownMenuContent(
     setContent: (element) => {
       contentEl.value = element;
     },
+    id: menu.contentId,
+    onKeyDown: focus.onKeyDown,
   };
 }
 

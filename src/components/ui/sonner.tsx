@@ -1,3 +1,4 @@
+/** Agent docs: llms.sonner.txt (next to this file). */
 import { cc, inject, onUnmounted, type SinwanNode } from "sinwan/component";
 import { For, Portal, Show } from "sinwan/control-flow";
 import { signal } from "sinwan/reactivity";

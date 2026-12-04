@@ -1,3 +1,4 @@
+/** Agent docs: llms.button.txt (next to this file). */
 import { cva, type VariantProps } from "class-variance-authority";
 import { cc, getRawProps, type SinwanNode } from "sinwan/component";
 

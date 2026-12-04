@@ -1,0 +1,42 @@
+# sinwan-ui-registry — textarea
+
+> Source: src/components/ui/textarea.tsx · Import: @/components/ui/textarea · Item: textarea (`sinwan-ui add textarea`)
+
+## Purpose
+
+A styled `<textarea>` matching `Input`: border, focus ring, `aria-invalid` error state, disabled state, and `field-sizing: content` so it grows with its text (minimum 4rem) in browsers that support it.
+
+## API
+
+`Textarea(props: JSX.IntrinsicElements["textarea"])` — every `<textarea>` attribute; `class` merged with `cn`. Renders `<textarea data-slot="textarea">`.
+
+## How it works
+
+A function component spreading your props on `<textarea>`. Bind it like an input: `value={text.value}` plus `oninput`.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Textarea } from "@/components/ui/textarea";
+import { mount } from "sinwan/renderer";
+import { signal } from "sinwan/reactivity";
+
+const note = signal("first line");
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => <Textarea rows={3} value={note.value} oninput={(event) => (note.value = (event.target as HTMLTextAreaElement).value)} />, root);
+const area = root.querySelector("textarea")!;
+area.value = "edited";
+area.dispatchEvent(new Event("input", { bubbles: true }));
+console.log(area.dataset.slot, area.rows, note.value); // textarea 3 edited
+```
+
+## Pitfalls
+
+- Auto-growing relies on CSS `field-sizing: content` (no JavaScript); older browsers keep `rows`.
+- **Your copy**: this file lives in your app after `sinwan-ui add textarea`; edit it freely. To take a registry update, run `sinwan-ui diff textarea` and apply what you want (`sinwan-ui add textarea --overwrite` replaces your edits).
+
+## Related
+
+- llms.input.txt, llms.field.txt, llms.input-group.txt (`InputGroupTextarea`)

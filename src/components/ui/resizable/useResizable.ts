@@ -1,3 +1,4 @@
+/** Agent docs: llms.resizable.txt (next to this file). */
 import {
   inject,
   onUnmounted,
@@ -99,6 +100,8 @@ export type ResizableHandleProps = {
   class?: string;
   withHandle?: boolean;
   disabled?: boolean;
+  /** Percent moved by one arrow key press. Default 10. */
+  keyboardStep?: number;
 };
 
 export type ResizableHandleStyle = { cursor: string };
@@ -116,7 +119,15 @@ export type ResizableHandleReturn = {
   style: Computed<ResizableHandleStyle>;
   showStartExpand: Computed<boolean>;
   showEndExpand: Computed<boolean>;
+  /** Size (percent) of the open panel before the handle: `aria-valuenow`. */
+  valueNow: Computed<number | undefined>;
+  valueMin: Computed<number | undefined>;
+  valueMax: Computed<number | undefined>;
+  /** Id of that panel: `aria-controls`. */
+  controls: Computed<string | undefined>;
   onPointerDown: (event: PointerEvent) => void;
+  /** Arrow keys resize by `keyboardStep`, Home / End to the panel's min / max. */
+  onKeyDown: (event: KeyboardEvent) => void;
   expandStart: (event: MouseEvent) => void;
   expandEnd: (event: MouseEvent) => void;
 };
@@ -510,6 +521,35 @@ export function useResizableHandle(
     window.addEventListener("pointerup", onUp);
   };
 
+  const before = computed(() => {
+    const list = api.panels.value;
+    const index = nearestOpenIndex(list, handleIndex, -1);
+    return index >= 0 ? list[index] : undefined;
+  });
+
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (inactive.value || event.altKey || event.ctrlKey || event.metaKey) return;
+    const step = props.keyboardStep ?? 10;
+    const target = event.currentTarget instanceof Element ? event.currentTarget : null;
+    const rtl = target?.closest("[dir]")?.getAttribute("dir") === "rtl";
+    // Grow / shrink the panel before the handle; in RTL it is on the right.
+    const grow = orientation === "horizontal" ? (rtl ? "ArrowLeft" : "ArrowRight") : "ArrowDown";
+    const shrink = orientation === "horizontal" ? (rtl ? "ArrowRight" : "ArrowLeft") : "ArrowUp";
+    let delta = 0;
+    if (event.key === grow) delta = step;
+    else if (event.key === shrink) delta = -step;
+    else if (event.key === "Home") delta = -100;
+    else if (event.key === "End") delta = 100;
+    else return;
+    event.preventDefault();
+    // The handle's sizes are percentages: a 100-unit container makes px = %.
+    const result = api.resizeFromHandle(handleIndex, delta, 100);
+    if (!result.changed) return;
+    const sizes = api.snapshotSizes();
+    api.onResize?.(sizes);
+    api.onResizeEnd?.(sizes);
+  };
+
   onUnmounted(() => {
     stopResize?.();
   });
@@ -531,7 +571,15 @@ export function useResizableHandle(
     })),
     showStartExpand,
     showEndExpand,
+    valueNow: computed(() => {
+      const panel = before.value;
+      return panel ? Math.round(panel.size.value) : undefined;
+    }),
+    valueMin: computed(() => before.value?.minSize),
+    valueMax: computed(() => before.value?.maxSize),
+    controls: computed(() => before.value?.id),
     onPointerDown,
+    onKeyDown,
     expandStart: (event: MouseEvent) => expandAt(handleIndex, event),
     expandEnd: (event: MouseEvent) => expandAt(handleIndex + 1, event),
   };

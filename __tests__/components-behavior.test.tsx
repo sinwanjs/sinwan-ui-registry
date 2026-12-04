@@ -4057,18 +4057,22 @@ describe("Tooltip", () => {
       document.querySelectorAll('[data-slot="tooltip-content"]'),
     ).find((el) => el.textContent?.includes("Bottom tip")) as HTMLElement;
     expect(tip).toBeTruthy();
-    expect(tip.className).toContain("pointer-events-none");
+    // Hoverable (WCAG 1.4.13): moving onto the tooltip keeps it open.
+    expect(tip.className).not.toContain("pointer-events-none");
     const arrow = tip.querySelector(
       '[data-slot="tooltip-arrow"]',
     ) as HTMLElement;
     expect(arrow).toBeTruthy();
     expect(arrow.className).toContain("absolute");
     expect(arrow.className).toContain("in-data-[side=bottom]:top-[-5px]");
-    tip.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
-    await Promise.resolve();
-    expect(tip.isConnected).toBe(true);
+    // The pointer leaves the trigger onto the tooltip (overlapping or not): it stays open.
     trigger.dispatchEvent(new MouseEvent("mouseleave", { bubbles: true }));
-    await new Promise((r) => setTimeout(r, 250));
+    tip.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 150));
+    expect(tip.getAttribute("data-state")).toBe("open");
+    // Leaving the tooltip closes it after the short delay and the exit animation.
+    tip.dispatchEvent(new MouseEvent("mouseleave", { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 400));
     expect(tip.isConnected).toBe(false);
     unmount();
   });

@@ -16,6 +16,11 @@
     "homepage": {
       "type": "string"
     },
+    "cli": {
+      "description": "sinwan-ui versions that can install this registry version (a semver range, e.g. \">=1.1.0 <2.0.0\"); `sinwan-ui build` copies it to index.json and versions.json.",
+      "type": "string",
+      "minLength": 1
+    },
     "aliasRoots": {
       "description": "Manifest-relative directory behind each canonical alias. The build rewrites relative imports between these roots to `@/components`, `@/components/ui`, `@/lib` and `@/hooks`.",
       "type": "object",

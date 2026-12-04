@@ -1,0 +1,104 @@
+# sinwan-ui-registry — dropdown-menu
+
+> Source: src/components/ui/dropdown-menu/ (index.ts, dropdown-menu.tsx, useDropdownMenu.ts) · Import: @/components/ui/dropdown-menu · Item: dropdown-menu (`sinwan-ui add dropdown-menu`)
+
+## Purpose
+
+A menu opened from a button (row actions "⋯", account menu): items, checkbox items, radio groups, labels, separators, shortcuts and submenus, positioned next to the trigger and closed on Escape or an outside press.
+
+## API
+
+- `DropdownMenu(props: DropdownMenuProps)` — `{ open?, defaultOpen?, onOpenChange?, children }`; `DropdownMenuTrigger({ asChild?, class?, children })` (`aria-haspopup="menu"`, `aria-expanded`, `aria-controls` while open; ArrowDown / ArrowUp open the menu).
+- `DropdownMenuContent({ align?, sideOffset?, class?, children })` — portaled `role="menu"` with an `id`, `data-state` (`DropdownMenuState` = `"open" | "closed"`), joins the dismiss-layer stack. Keyboard: opening with a key (Enter / Space / ArrowDown on the trigger) focuses the first item, a click focuses the menu itself; ArrowDown / ArrowUp (wrapping), Home / End and a typed letter move between items; Tab closes; closing returns focus to the trigger.
+- `DropdownMenuItem({ onclick?, disabled?, variant?: "default" | "destructive", inset?, class?, children })` — `role="menuitem"` `<button>`; a click runs `onclick` and closes the menu.
+- `DropdownMenuCheckboxItem({ checked?, onCheckedChange?, disabled?, children })`; `DropdownMenuRadioGroup({ value?, defaultValue?, onValueChange?, children })` + `DropdownMenuRadioItem({ value, disabled?, children })`.
+- `DropdownMenuLabel`, `DropdownMenuSeparator`, `DropdownMenuShortcut` (right-aligned hint), `DropdownMenuGroup`, `DropdownMenuPortal`.
+- `DropdownMenuSub({ open?, defaultOpen?, onOpenChange?, children })`, `DropdownMenuSubTrigger`, `DropdownMenuSubContent` — nested menus (sinwan-ui-core `menu-sub`, RTL-aware): ArrowRight (ArrowLeft in RTL) or Enter on the sub trigger opens it with its first item focused; ArrowLeft or Escape goes back.
+- Hooks for custom parts: `useDropdownMenuRoot(props)` / `useDropdownMenu()` (`DropdownMenuContext`: `open`, `setOpen`, `triggerEl`, `contentId`, `openedByKeyboard`), `useDropdownMenuTrigger()` → `DropdownMenuTriggerReturn` (`toggle(event?)`, `onKeyDown`, `contentId`, `setTrigger`), `useDropdownMenuContent(options: DropdownMenuContentOptions)` → `DropdownMenuContentReturn` (`state`, `side`, `style`, `setContent`, `id`, `onKeyDown`), `useDropdownMenuItem(options: DropdownMenuItemOptions)`, `useDropdownMenuCheckboxItem(options: DropdownMenuCheckboxItemOptions)` → `DropdownMenuCheckboxItemReturn`, `useDropdownMenuRadioGroupRoot(props: DropdownMenuRadioGroupProps)` / `useDropdownMenuRadioGroup()` (`DropdownMenuRadioGroupContext`), `useDropdownMenuRadioItem(options: DropdownMenuRadioItemOptions)` → `DropdownMenuRadioItemReturn`, `useDropdownMenuSubRoot(props: DropdownMenuSubProps)` / `useDropdownMenuSub()`, `useDropdownMenuSubTrigger()` → `DropdownMenuSubTriggerReturn`.
+
+## How it works
+
+The hooks hold the open state and positioning (sinwan-ui-core `floating`, `dismiss`, `menu-sub`) and the keyboard (sinwan-ui-core `menu`: `useMenuFocus`, node_modules/sinwan-ui-core/agents/llms.menu.txt); the styled parts render them.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { mount } from "sinwan/renderer";
+import { nextTick, signal } from "sinwan/reactivity";
+
+const compact = signal(false);
+let archived = 0;
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <DropdownMenu>
+    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label="Actions">⋯</Button></DropdownMenuTrigger>
+    <DropdownMenuContent align="end">
+      <DropdownMenuLabel>Invoice</DropdownMenuLabel>
+      <DropdownMenuItem onclick={() => archived++}>Archive</DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <DropdownMenuCheckboxItem checked={compact.value} onCheckedChange={(v) => (compact.value = v)}>Compact view</DropdownMenuCheckboxItem>
+    </DropdownMenuContent>
+  </DropdownMenu>
+), root);
+root.querySelector("button")!.click();
+await nextTick();
+const item = (text: string) => [...document.querySelectorAll<HTMLElement>("[role=menuitem], [role=menuitemcheckbox]")].find((el) => el.textContent?.includes(text))!;
+item("Compact view").click();
+await nextTick();
+console.log(compact.value); // true
+root.querySelector("button")!.click();
+await nextTick();
+item("Archive").click();
+await new Promise((resolve) => setTimeout(resolve, 250));
+console.log(archived, document.querySelector("[role=menu]")); // 1 null
+```
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { mount } from "sinwan/renderer";
+import { nextTick } from "sinwan/reactivity";
+
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <DropdownMenu>
+    <DropdownMenuTrigger>Sort</DropdownMenuTrigger>
+    <DropdownMenuContent>
+      <DropdownMenuItem>Newest</DropdownMenuItem>
+      <DropdownMenuItem>Oldest</DropdownMenuItem>
+      <DropdownMenuItem>Price</DropdownMenuItem>
+    </DropdownMenuContent>
+  </DropdownMenu>
+), root);
+const key = (name: string) =>
+  document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
+const trigger = root.querySelector<HTMLElement>("[data-slot=dropdown-menu-trigger]")!;
+trigger.focus();
+key("ArrowDown"); // opens with the first item focused
+await nextTick();
+await Promise.resolve();
+console.log(document.activeElement?.textContent); // Newest
+key("End");
+console.log(document.activeElement?.textContent); // Price
+key("o");
+console.log(document.activeElement?.textContent); // Oldest
+key("Escape");
+await nextTick();
+console.log(document.activeElement === trigger, trigger.getAttribute("aria-haspopup")); // true menu
+```
+
+## Pitfalls
+
+- Keep `role="menu"` / `menuitem` and `tabIndex={-1}` on the content if you restyle it: the keyboard helpers find items by role.
+- Copies added before 2026-12-03: no keyboard navigation (opening left focus on the trigger, Arrow keys did nothing) and no `aria-haspopup` / `aria-controls` on the trigger. They need sinwan-ui-core 2.0.0.
+- Icon-only triggers need an `aria-label`.
+- **Your copy**: this file lives in your app after `sinwan-ui add dropdown-menu`; edit it freely. To take a registry update, run `sinwan-ui diff dropdown-menu` and apply what you want (`sinwan-ui add dropdown-menu --overwrite` replaces your edits).
+
+## Related
+
+- llms.context-menu.txt, llms.menubar.txt, llms.popover.txt, node_modules/sinwan-ui-core/agents/llms.menu-sub.txt

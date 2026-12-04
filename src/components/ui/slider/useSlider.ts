@@ -1,3 +1,4 @@
+/** Agent docs: llms.slider.txt (next to this file). */
 import {
   computed,
   signal,
@@ -21,6 +22,8 @@ export type SliderProps = {
   onValueChange?: (value: number[]) => void;
   id?: string;
   name?: string;
+  /** Names the thumb; with several thumbs each gets "<label> (1 of 2)". */
+  "aria-label"?: string;
 };
 
 export type UseSliderReturn = {
@@ -29,9 +32,21 @@ export type UseSliderReturn = {
   step: Computed<number>;
   orientation: Computed<SliderOrientation>;
   values: Signal<number[]> | Computed<number[]>;
+  /** The first value (the only one for a single thumb). */
   primary: Computed<number>;
+  /** Where the first value sits, 0–100. */
   percent: Computed<number>;
+  /** Where each value sits, 0–100. */
+  percents: Computed<number[]>;
+  /** Thumb indexes, stable while the number of values does not change. */
+  thumbs: Computed<number[]>;
+  /** The filled range, 0–100: from the start to a single value, else between the lowest and highest. */
+  rangeStart: Computed<number>;
+  rangeEnd: Computed<number>;
+  /** Sets the first value. */
   commit: (next: number) => void;
+  /** Sets value `index`, kept between its neighbours; returns the value applied. */
+  commitAt: (index: number, next: number) => number;
 };
 
 function toValues(
@@ -91,19 +106,52 @@ export function useSlider(props: SliderProps): UseSliderReturn {
     if (!("value" in props)) valuesLocal.value = next;
   };
 
+  const toPercent = (value: number) =>
+    ((value - min.value) / (max.value - min.value || 1)) * 100;
   const primary = computed(() => values.value[0] ?? min.value);
-  const percent = computed(
-    () =>
-      ((primary.value - min.value) / (max.value - min.value || 1)) * 100,
+  const percent = computed(() => toPercent(primary.value));
+  const percents = computed(() => values.value.map(toPercent));
+  // Recomputed on every value change, but equal arrays of indexes keep the
+  // thumbs' DOM (a drag is not interrupted).
+  const thumbs = computed(() => values.value.map((_, index) => index));
+  const rangeStart = computed(() =>
+    percents.value.length > 1 ? Math.min(...percents.value) : 0,
+  );
+  const rangeEnd = computed(() =>
+    percents.value.length > 1 ? Math.max(...percents.value) : percent.value,
   );
 
-  const commit = (next: number) => {
-    const clamped = snapValue(next, min.value, max.value, step.value);
-    if (!sameValues([clamped], values.value)) {
-      set([clamped]);
-    }
-    props.onValueChange?.([clamped]);
+  const commitAt = (index: number, next: number): number => {
+    const current = values.value;
+    const low = index > 0 ? (current[index - 1] ?? min.value) : min.value;
+    const high =
+      index < current.length - 1 ? (current[index + 1] ?? max.value) : max.value;
+    const snapped = snapValue(next, min.value, max.value, step.value);
+    const applied = Math.min(high, Math.max(low, snapped));
+    const nextValues = current.length > 0 ? [...current] : [applied];
+    nextValues[index] = applied;
+    if (!sameValues(nextValues, current)) set(nextValues);
+    props.onValueChange?.(nextValues);
+    return applied;
   };
 
-  return { min, max, step, orientation, values, primary, percent, commit };
+  const commit = (next: number) => {
+    commitAt(0, next);
+  };
+
+  return {
+    min,
+    max,
+    step,
+    orientation,
+    values,
+    primary,
+    percent,
+    percents,
+    thumbs,
+    rangeStart,
+    rangeEnd,
+    commit,
+    commitAt,
+  };
 }

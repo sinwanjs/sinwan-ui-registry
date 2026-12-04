@@ -1,3 +1,4 @@
+/** Agent docs: llms.sheet.txt (next to this file). */
 import { cc, type SinwanNode } from "sinwan/component";
 import { X } from "lucide";
 

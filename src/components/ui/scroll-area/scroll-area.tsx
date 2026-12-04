@@ -1,3 +1,4 @@
+/** Agent docs: llms.scroll-area.txt (next to this file). */
 import { cc } from "sinwan/component";
 
 import { cn } from "../../../lib/utils";

@@ -9,9 +9,9 @@
       "type": "string"
     },
     "name": {
-      "description": "Item name used by `sinwan-ui add`, e.g. `button`, `utils`, `use-mobile`.",
+      "description": "Item name used by `sinwan-ui add`, e.g. `button`, `utils`, `use-mobile`: lowercase letters, digits and hyphens, starting with a letter or digit.",
       "type": "string",
-      "minLength": 1
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
     },
     "type": {
       "$ref": "#/$defs/registryItemType"

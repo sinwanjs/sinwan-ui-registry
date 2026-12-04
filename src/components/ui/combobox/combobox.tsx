@@ -1,9 +1,11 @@
+/** Agent docs: llms.combobox.txt (next to this file). */
 import { cc, type SinwanNode } from "sinwan/component";
 import { Show } from "sinwan/control-flow";
 import { Check, ChevronDown, X } from "lucide";
 
 import { Icon } from "../../../lib/icons";
 import { cn } from "../../../lib/utils";
+import { UiPortal } from "sinwan-ui-core/core";
 import {
   PopoverContent as PopoverContentPrimitive,
   PopoverRoot,
@@ -47,11 +49,23 @@ type ComboboxValueProps = {
   class?: string;
 };
 
+/** Single: the selected item's text. Multiple: the picked items' texts, comma separated. */
+function comboboxValueText(
+  combobox: ReturnType<typeof useCombobox>,
+  placeholder: string | undefined,
+): string {
+  if (combobox.multiple) {
+    const texts = combobox.values.value.map((value) => combobox.labelFor(value) || value);
+    return texts.length > 0 ? texts.join(", ") : (placeholder ?? "");
+  }
+  return combobox.label.value || combobox.value.value || placeholder || "";
+}
+
 function ComboboxValue({ placeholder, class: className }: ComboboxValueProps) {
   const combobox = useCombobox("ComboboxValue");
   return (
     <span data-slot="combobox-value" class={className}>
-      {combobox.label.value || combobox.value.value || placeholder || ""}
+      {comboboxValueText(combobox, placeholder)}
     </span>
   );
 }
@@ -67,9 +81,15 @@ function ComboboxTrigger({ class: className, children }: ComboboxTriggerProps) {
     <button
       type="button"
       data-slot="combobox-trigger"
+      role="combobox"
+      aria-haspopup="listbox"
+      aria-expanded={trigger.open.value}
+      aria-controls={trigger.listId}
+      aria-activedescendant={trigger.activeId.value}
       class={cn("[&_svg:not([class*='size-'])]:size-4", className)}
       ref={trigger.setAnchor}
       onclick={trigger.toggle}
+      onkeydown={trigger.onKeyDown}
     >
       {children}
       <Icon
@@ -84,6 +104,13 @@ type ComboboxInputProps = {
   class?: string;
   placeholder?: string;
   disabled?: boolean;
+  /** The input's id (for a `<Label for>`). */
+  id?: string;
+  name?: string;
+  "aria-label"?: string;
+  "aria-labelledby"?: string;
+  "aria-describedby"?: string;
+  "aria-invalid"?: boolean;
   showTrigger?: boolean;
   showClear?: boolean;
   children?: SinwanNode;
@@ -98,16 +125,25 @@ function ComboboxInput({
   showClear = false,
   children,
   oninput,
+  ...attrs
 }: ComboboxInputProps) {
   const input = useComboboxInput(oninput);
   return (
     <InputGroup class={cn("w-auto", className)} ref={input.setAnchor}>
       <InputGroupInput
+        {...attrs}
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={input.open.value}
+        aria-controls={input.listId}
+        aria-activedescendant={input.activeId.value}
+        autocomplete="off"
         disabled={disabled}
         placeholder={placeholder}
         value={input.display.value}
         oninput={input.onInput}
         onfocus={input.onFocus}
+        onkeydown={input.onKeyDown}
       />
       <InputGroupAddon align="inline-end">
         {showTrigger ? (
@@ -170,8 +206,16 @@ function ComboboxContent({
   align = "start",
   children,
 }: ComboboxContentProps) {
+  const combobox = useCombobox("ComboboxContent");
+  // While closed, the items render into a detached element so they register
+  // their text: the input shows a preset value's label before the first open.
+  const closedHost = document.createElement("div");
   return (
-    <PopoverContentPrimitive
+    <>
+      <Show when={!combobox.open.value} fallback={null}>
+        <UiPortal container={() => closedHost}>{children}</UiPortal>
+      </Show>
+      <PopoverContentPrimitive
       side={side}
       sideOffset={sideOffset}
       align={align}
@@ -179,9 +223,10 @@ function ComboboxContent({
         "group/combobox-content relative max-h-72 min-w-[12rem] overflow-hidden rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-200 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 *:data-[slot=input-group]:m-1 *:data-[slot=input-group]:mb-0 *:data-[slot=input-group]:h-8 *:data-[slot=input-group]:border-input/30 *:data-[slot=input-group]:bg-input/30 *:data-[slot=input-group]:shadow-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-closed:!fill-mode-forwards",
         className,
       )}
-    >
-      {children}
-    </PopoverContentPrimitive>
+      >
+        {children}
+      </PopoverContentPrimitive>
+    </>
   );
 }
 
@@ -192,10 +237,25 @@ type ComboboxListProps = {
 
 function ComboboxList({ class: className, children }: ComboboxListProps) {
   const combobox = useCombobox("ComboboxList");
+  // The open list and the detached one (while closed) both mount a list:
+  // only clear the reference when it is still this one.
+  let mine: HTMLElement | null = null;
+  const setList = (element: HTMLElement | null) => {
+    if (element) {
+      mine = element;
+      combobox.listEl.value = element;
+      return;
+    }
+    if (combobox.listEl.value === mine) combobox.listEl.value = null;
+    mine = null;
+  };
   return (
     <div
       data-slot="combobox-list"
+      id={combobox.listId}
+      ref={setList}
       role="listbox"
+      aria-multiselectable={combobox.multiple ? true : undefined}
       data-empty={(combobox.matchCount.value === 0 ? "" : undefined)}
       class={cn(
         "no-scrollbar max-h-72 scroll-py-1 overflow-y-auto overscroll-contain p-1 data-empty:p-0",
@@ -214,15 +274,20 @@ const ComboboxItem = cc(function ComboboxItem(props: ComboboxItemProps) {
       <button
         type="button"
         role="option"
+        id={item.id}
+        tabIndex={-1}
         data-slot="combobox-item"
-        data-highlighted={undefined}
+        data-value={props.value}
+        data-highlighted={item.highlighted.value ? "" : undefined}
         aria-selected={item.selected.value}
         disabled={Boolean(props.disabled)}
         class={cn(
-          "relative flex w-full cursor-default items-center gap-2 rounded-md py-1 pe-8 ps-1.5 text-sm outline-hidden select-none hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+          "relative flex w-full cursor-default items-center gap-2 rounded-md py-1 pe-8 ps-1.5 text-sm outline-hidden select-none hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
           props.class,
         )}
         onclick={item.select}
+        onmousemove={item.highlight}
+        ref={item.setItemEl}
       >
         {props.children}
         <span class="pointer-events-none absolute end-2 flex size-4 items-center justify-center">
@@ -378,12 +443,30 @@ function ComboboxChipsInput({
   oninput,
 }: ComboboxChipsInputProps) {
   const onInput = useComboboxChipsInput(oninput);
+  const trigger = useComboboxTrigger();
+  const combobox = useCombobox("ComboboxChipsInput");
   return (
     <input
       data-slot="combobox-chip-input"
       class={cn("min-w-16 flex-1 bg-transparent outline-none", className)}
       placeholder={placeholder}
+      role="combobox"
+      aria-autocomplete="list"
+      aria-expanded={trigger.open.value}
+      aria-controls={trigger.listId}
+      aria-activedescendant={trigger.activeId.value}
+      autocomplete="off"
+      value={combobox.query.value}
       oninput={onInput}
+      onkeydown={(event: KeyboardEvent) => {
+        // Backspace in an empty query removes the last picked value.
+        if (event.key === "Backspace" && combobox.query.value === "") {
+          const last = combobox.values.value.at(-1);
+          if (last !== undefined) combobox.setValues(combobox.values.value.slice(0, -1));
+          return;
+        }
+        trigger.onKeyDown(event);
+      }}
     />
   );
 }

@@ -1,3 +1,4 @@
+/** Agent docs: llms.slider.txt (next to this file). */
 export { Slider } from "./slider";
 export {
   useSlider,

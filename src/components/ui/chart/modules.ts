@@ -1,3 +1,4 @@
+/** Agent docs: llms.chart.txt (next to this file). */
 import * as echarts from "echarts/core";
 import { CanvasRenderer, SVGRenderer } from "echarts/renderers";
 import { install as GeoComponent } from "echarts/lib/component/geo/install.js";

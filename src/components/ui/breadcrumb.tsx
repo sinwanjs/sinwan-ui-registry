@@ -1,3 +1,4 @@
+/** Agent docs: llms.breadcrumb.txt (next to this file). */
 import { ChevronRight, MoreHorizontal } from "lucide";
 import type { SinwanNode } from "sinwan/component";
 
@@ -55,17 +56,23 @@ function BreadcrumbLink({
 }: JSX.IntrinsicElements["a"] & {
   asChild?: boolean;
 }) {
-  const shared = {
-    "data-slot": "breadcrumb-link",
-    class: cn("transition-colors hover:text-foreground", className),
-    ...props,
-  };
-
   if (asChild) {
-    return <Slot {...shared} />;
+    return (
+      <Slot
+        data-slot="breadcrumb-link"
+        class={cn("transition-colors hover:text-foreground", className)}
+        {...props}
+      />
+    );
   }
 
-  return <a {...shared} />;
+  return (
+    <a
+      data-slot="breadcrumb-link"
+      class={cn("transition-colors hover:text-foreground", className)}
+      {...props}
+    />
+  );
 }
 
 function BreadcrumbPage({
@@ -109,15 +116,13 @@ function BreadcrumbEllipsis({
   return (
     <span
       data-slot="breadcrumb-ellipsis"
-      role="presentation"
-      aria-hidden="true"
       class={cn(
         "flex size-5 items-center justify-center [&>svg]:size-4",
         className,
       )}
       {...props}
     >
-      <Icon icon={MoreHorizontal} />
+      <Icon icon={MoreHorizontal} aria-hidden="true" />
       <span class="sr-only">More</span>
     </span>
   );

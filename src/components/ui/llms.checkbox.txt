@@ -1,0 +1,48 @@
+# sinwan-ui-registry — checkbox
+
+> Source: src/components/ui/checkbox.tsx · Import: @/components/ui/checkbox · Item: checkbox (`sinwan-ui add checkbox`)
+
+## Purpose
+
+A checkbox with checked, unchecked and indeterminate ("some selected") states, controlled or not, that submits with its form when it has a `name`.
+
+## API
+
+`Checkbox(props: CheckboxProps)` — `{ checked?, defaultChecked?, indeterminate?, onCheckedChange?(checked), disabled?, id?, name?, value? = "on", "aria-label"?, class?, children? }`. Renders a `role="checkbox"` button (`aria-checked` true/false/`"mixed"`, `data-state`) with a check (or your `children`) and a minus for indeterminate. With `name`, a hidden input is submitted as `name=value` when checked.
+
+## How it works
+
+A styled wrapper over sinwan-ui-core `CheckboxRoot` (node_modules/sinwan-ui-core/agents/llms.controls.txt); a click on an indeterminate box checks it.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { mount } from "sinwan/renderer";
+import { nextTick, signal } from "sinwan/reactivity";
+
+const terms = signal(false);
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <form>
+    <Checkbox id="terms" name="terms" checked={terms.value} onCheckedChange={(v) => (terms.value = v)} />
+    <Label for="terms">Accept the terms</Label>
+  </form>
+), root);
+root.querySelector<HTMLElement>("[role=checkbox]")!.click();
+await nextTick();
+console.log(terms.value, root.querySelector("[role=checkbox]")?.getAttribute("aria-checked"), new FormData(root.querySelector("form")!).get("terms")); // true true on
+```
+
+## Pitfalls
+
+- It is a `button`, not an `<input>`: label it with `Label for={id}` (as above) or `aria-label`.
+- Copies added before 2026-12-03: a dynamic `class` was read once at mount.
+- **Your copy**: this file lives in your app after `sinwan-ui add checkbox`; edit it freely. To take a registry update, run `sinwan-ui diff checkbox` and apply what you want (`sinwan-ui add checkbox --overwrite` replaces your edits).
+
+## Related
+
+- llms.field.txt, llms.switch.txt, node_modules/sinwan-ui-core/agents/llms.controls.txt

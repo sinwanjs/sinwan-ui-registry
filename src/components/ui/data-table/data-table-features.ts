@@ -1,3 +1,4 @@
+/** Agent docs: llms.data-table.txt (next to this file). */
 import {
   columnFilteringFeature,
   columnVisibilityFeature,

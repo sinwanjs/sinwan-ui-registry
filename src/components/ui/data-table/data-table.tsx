@@ -1,3 +1,4 @@
+/** Agent docs: llms.data-table.txt (next to this file). */
 import { cc, type SinwanNode } from "sinwan/component";
 import { For, Virtual } from "sinwan/control-flow";
 import { type RowData } from "@tanstack/table-core";
@@ -256,6 +257,10 @@ export function DataTable<TData extends RowData>(
       manualSorting={props.manualSorting}
       maxPageSize={props.maxPageSize}
       virtual={props.virtual}
+      rowSelection={props.rowSelection}
+      onRowSelectionChange={props.onRowSelectionChange}
+      onReady={props.onReady as DataTableHostProps["onReady"]}
+      labels={props.labels}
     />
   );
 }

@@ -1,3 +1,4 @@
+/** Agent docs: llms.progress.txt (next to this file). */
 import { cc, getRawProps } from "sinwan/component";
 
 import { cn } from "../../lib/utils";

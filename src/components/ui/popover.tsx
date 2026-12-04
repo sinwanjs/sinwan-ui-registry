@@ -1,4 +1,5 @@
-import type { SinwanNode } from "sinwan/component";
+/** Agent docs: llms.popover.txt (next to this file). */
+import { cc, type SinwanNode } from "sinwan/component";
 
 import { cn } from "../../lib/utils";
 import {
@@ -27,9 +28,9 @@ type PopoverTriggerProps = {
   asChild?: boolean;
 };
 
-function PopoverTrigger(props: PopoverTriggerProps) {
+const PopoverTrigger = cc(function PopoverTrigger(props: PopoverTriggerProps) {
   return <PopoverTriggerPrimitive {...props} />;
-}
+});
 
 type PopoverContentProps = {
   children?: SinwanNode;
@@ -39,7 +40,7 @@ type PopoverContentProps = {
   sideOffset?: number;
 };
 
-function PopoverContent({
+const PopoverContent = cc(function PopoverContent({
   class: className,
   align = "center",
   sideOffset = 4,
@@ -59,7 +60,7 @@ function PopoverContent({
       {children}
     </PopoverContentPrimitive>
   );
-}
+});
 
 type PopoverAnchorProps = {
   children?: SinwanNode;

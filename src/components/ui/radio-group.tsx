@@ -1,4 +1,5 @@
-import { getRawProps, type SinwanNode } from "sinwan/component";
+/** Agent docs: llms.radio-group.txt (next to this file). */
+import { cc, getRawProps, type SinwanNode } from "sinwan/component";
 import { cn } from "../../lib/utils";
 import { RadioGroupItem as RadioGroupItemPrimitive, RadioGroupRoot } from "sinwan-ui-core/controls";
 
@@ -12,10 +13,10 @@ type RadioGroupProps = {
 };
 
 function RadioGroup(props: RadioGroupProps) {
-  const { class: className, ...rest } = getRawProps(props);
+  const { class: _className, ...rest } = getRawProps(props);
   return (
     <RadioGroupRoot
-      class={cn("grid w-full gap-2", className)}
+      class={cn("grid w-full gap-2", props.class)}
       {...rest}
     />
   );
@@ -29,17 +30,17 @@ type RadioGroupItemProps = {
   children?: SinwanNode;
 };
 
-function RadioGroupItem(props: RadioGroupItemProps) {
-  const { class: className, children, ...rest } = getRawProps(props);
+const RadioGroupItem = cc(function RadioGroupItem(props: RadioGroupItemProps) {
+  const { class: _className, children: _children, ...rest } = getRawProps(props);
   return (
     <RadioGroupItemPrimitive
       class={cn(
         "group/radio-group-item peer relative flex aspect-square size-4 shrink-0 rounded-full border border-input bg-background outline-none after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:aria-checked:border-primary dark:bg-input/30 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground dark:data-checked:bg-primary",
-        className,
+        props.class,
       )}
       {...rest}
     >
-      {children ?? (
+      {props.children ?? (
         <span
           data-slot="radio-group-indicator"
           class="flex size-4 items-center justify-center [[data-state=unchecked]_&]:hidden"
@@ -49,6 +50,6 @@ function RadioGroupItem(props: RadioGroupItemProps) {
       )}
     </RadioGroupItemPrimitive>
   );
-}
+});
 
 export { RadioGroup, RadioGroupItem };

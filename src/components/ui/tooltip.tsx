@@ -1,4 +1,5 @@
-import type { SinwanNode } from "sinwan/component";
+/** Agent docs: llms.tooltip.txt (next to this file). */
+import { cc, type SinwanNode } from "sinwan/component";
 
 import { cn } from "../../lib/utils";
 import {
@@ -14,9 +15,9 @@ type TooltipProviderProps = {
   delayDuration?: number;
 };
 
-function TooltipProvider(props: TooltipProviderProps) {
+const TooltipProvider = cc(function TooltipProvider(props: TooltipProviderProps) {
   return <TooltipProviderPrimitive {...props} />;
-}
+});
 
 type TooltipProps = {
   children?: SinwanNode;
@@ -35,9 +36,9 @@ type TooltipTriggerProps = {
   asChild?: boolean;
 };
 
-function TooltipTrigger(props: TooltipTriggerProps) {
+const TooltipTrigger = cc(function TooltipTrigger(props: TooltipTriggerProps) {
   return <TooltipTriggerPrimitive {...props} />;
-}
+});
 
 type TooltipContentProps = {
   children?: SinwanNode;
@@ -46,7 +47,7 @@ type TooltipContentProps = {
   sideOffset?: number;
 };
 
-function TooltipContent({
+const TooltipContent = cc(function TooltipContent({
   class: className,
   side = "top",
   sideOffset = 8,
@@ -57,7 +58,7 @@ function TooltipContent({
       side={side}
       sideOffset={sideOffset}
       class={cn(
-        "pointer-events-none relative z-50 inline-flex w-fit max-w-xs items-center rounded-md bg-primary px-3 py-1.5 text-xs text-background has-data-[slot=kbd]:pe-1.5 duration-200 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-closed:!fill-mode-forwards",
+        "relative z-50 inline-flex w-fit max-w-xs items-center rounded-md bg-primary px-3 py-1.5 text-xs text-background has-data-[slot=kbd]:pe-1.5 duration-200 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-closed:!fill-mode-forwards",
         className,
       )}
     >
@@ -68,6 +69,6 @@ function TooltipContent({
       />
     </TooltipContentPrimitive>
   );
-}
+});
 
 export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger };

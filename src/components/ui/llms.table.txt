@@ -1,0 +1,47 @@
+# sinwan-ui-registry — table
+
+> Source: src/components/ui/table.tsx · Import: @/components/ui/table · Item: table (`sinwan-ui add table`)
+
+## Purpose
+
+Styled table elements (header, body, footer, rows with hover and selected states, cells, caption) in a horizontally scrollable container. For static or hand-rendered data; `DataTable` adds sorting, filtering and pagination.
+
+## API
+
+- `Table(props)` — `<table>` props; renders `<div data-slot="table-container">` (overflow-x auto) around `<table data-slot="table">`; `class` goes on the table.
+- `TableHeader` (`thead`), `TableBody` (`tbody`), `TableFooter` (`tfoot`), `TableRow` (`tr`, styled by `data-state="selected"`), `TableHead` (`th`), `TableCell` (`td`), `TableCaption` (`caption`) — `data-slot="table-header" | …`.
+
+## How it works
+
+Plain elements with classes.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { mount } from "sinwan/renderer";
+
+const rows = [{ id: "INV-1", total: "120.00" }, { id: "INV-2", total: "80.50" }];
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <Table>
+    <TableCaption>Recent invoices</TableCaption>
+    <TableHeader><TableRow><TableHead>Invoice</TableHead><TableHead class="text-end">Total</TableHead></TableRow></TableHeader>
+    <TableBody>
+      {rows.map((row) => <TableRow data-state={row.id === "INV-2" ? "selected" : undefined}><TableCell>{row.id}</TableCell><TableCell class="text-end">{row.total}</TableCell></TableRow>)}
+    </TableBody>
+  </Table>
+), root);
+console.log(root.firstElementChild?.getAttribute("data-slot"), root.querySelectorAll("tbody tr").length, root.querySelector("[data-state=selected]")?.textContent); // table-container 2 INV-280.50
+```
+
+## Pitfalls
+
+- `class` and other props go on the `<table>`, not on the scroll container; wrap the table yourself to size the container.
+- **Your copy**: this file lives in your app after `sinwan-ui add table`; edit it freely. To take a registry update, run `sinwan-ui diff table` and apply what you want (`sinwan-ui add table --overwrite` replaces your edits).
+
+## Related
+
+- llms.data-table.txt — sorting, filtering, pagination

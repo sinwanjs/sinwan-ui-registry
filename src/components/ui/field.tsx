@@ -1,3 +1,5 @@
+/** Agent docs: llms.field.txt (next to this file). */
+import { Show } from "sinwan/control-flow";
 import { cva, type VariantProps } from "class-variance-authority";
 import type { SinwanNode } from "sinwan/component";
 
@@ -187,6 +189,38 @@ function FieldSeparator({
   );
 }
 
+type FieldErrorList = Array<{ message?: string } | undefined>;
+
+/** The messages to show: unique, non-empty. */
+function fieldErrorMessages(errors: FieldErrorList | undefined): string[] {
+  const messages = (errors ?? []).map((error) => error?.message ?? "");
+  return [...new Set(messages)].filter((message) => message !== "");
+}
+
+function hasFieldErrorContent(
+  children: SinwanNode | undefined,
+  errors: FieldErrorList | undefined,
+): boolean {
+  if (children != null && children !== false && children !== "") return true;
+  return fieldErrorMessages(errors).length > 0;
+}
+
+function fieldErrorContent(
+  children: SinwanNode | undefined,
+  errors: FieldErrorList | undefined,
+): SinwanNode {
+  if (children != null && children !== false && children !== "") return children;
+  const messages = fieldErrorMessages(errors);
+  if (messages.length === 1) return messages[0];
+  return (
+    <ul class="ms-4 flex list-disc flex-col gap-1">
+      {messages.map((message) => (
+        <li>{message}</li>
+      ))}
+    </ul>
+  );
+}
+
 function FieldError({
   class: className,
   children,
@@ -194,44 +228,21 @@ function FieldError({
   ...props
 }: JSX.IntrinsicElements["div"] & {
   children?: SinwanNode;
-  errors?: Array<{ message?: string } | undefined>;
+  errors?: FieldErrorList;
 }) {
-  let content: SinwanNode = null;
-
-  if (children) {
-    content = children;
-  } else if (errors?.length) {
-    const uniqueErrors = [
-      ...new Map(errors.map((error) => [error?.message, error])).values(),
-    ];
-
-    if (uniqueErrors.length == 1) {
-      content = uniqueErrors[0]?.message ?? null;
-    } else {
-      content = (
-        <ul class="ms-4 flex list-disc flex-col gap-1">
-          {uniqueErrors.map(
-            (error, index) =>
-              error?.message ? <li key={index}>{error.message}</li> : null,
-          )}
-        </ul>
-      );
-    }
-  }
-
-  if (!content) {
-    return null;
-  }
-
+  // The props are read where they are used, so the error follows `errors`
+  // and `children` after the first render.
   return (
-    <div
-      role="alert"
-      data-slot="field-error"
-      class={cn("text-sm font-normal text-destructive", className)}
-      {...props}
-    >
-      {content}
-    </div>
+    <Show when={hasFieldErrorContent(children, errors)}>
+      <div
+        role="alert"
+        data-slot="field-error"
+        class={cn("text-sm font-normal text-destructive", className)}
+        {...props}
+      >
+        {fieldErrorContent(children, errors)}
+      </div>
+    </Show>
   );
 }
 

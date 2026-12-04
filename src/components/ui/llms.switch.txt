@@ -1,0 +1,49 @@
+# sinwan-ui-registry — switch
+
+> Source: src/components/ui/switch.tsx · Import: @/components/ui/switch · Item: switch (`sinwan-ui add switch`)
+
+## Purpose
+
+An on/off switch for settings that apply at once ("Email notifications"), controlled or not, in two sizes, submitted with its form when it has a `name`.
+
+## API
+
+`Switch(props: SwitchProps)` — `{ checked?, defaultChecked?, onCheckedChange?(checked), disabled?, id?, name?, value? = "on", size?: "sm" | "default", class?, aria-* }`. Renders `role="switch"` (`aria-checked`, `data-state`, `data-size`) with a `data-slot="switch-thumb"` knob.
+
+## How it works
+
+A styled wrapper over sinwan-ui-core `SwitchRoot` (node_modules/sinwan-ui-core/agents/llms.controls.txt).
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { mount } from "sinwan/renderer";
+import { nextTick, signal } from "sinwan/reactivity";
+
+const emails = signal(true);
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <div class="flex items-center gap-2">
+    <Switch id="emails" size="sm" checked={emails.value} onCheckedChange={(v) => (emails.value = v)} />
+    <Label for="emails">Email notifications</Label>
+  </div>
+), root);
+const sw = root.querySelector<HTMLElement>("[role=switch]")!;
+sw.click();
+await nextTick();
+console.log(emails.value, sw.getAttribute("aria-checked"), sw.getAttribute("data-size")); // false false sm
+```
+
+## Pitfalls
+
+- Use a switch for immediate settings; inside a form that is submitted later, a checkbox reads better.
+- Copies added before 2026-12-03: a dynamic `class` (and `size`) was read once at mount.
+- **Your copy**: this file lives in your app after `sinwan-ui add switch`; edit it freely. To take a registry update, run `sinwan-ui diff switch` and apply what you want (`sinwan-ui add switch --overwrite` replaces your edits).
+
+## Related
+
+- llms.checkbox.txt, llms.field.txt, node_modules/sinwan-ui-core/agents/llms.controls.txt

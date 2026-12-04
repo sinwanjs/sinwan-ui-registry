@@ -1,3 +1,4 @@
+/** Agent docs: llms.native-select.txt (next to this file). */
 import { ChevronDown } from "lucide";
 
 import { Icon } from "../../lib/icons";

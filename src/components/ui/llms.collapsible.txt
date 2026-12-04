@@ -1,0 +1,51 @@
+# sinwan-ui-registry — collapsible
+
+> Source: src/components/ui/collapsible.tsx · Import: @/components/ui/collapsible · Item: collapsible (`sinwan-ui add collapsible`)
+
+## Purpose
+
+One section that shows and hides its content ("Show details"), controlled or not, with a height animation.
+
+## API
+
+- `Collapsible({ open?, defaultOpen?, onOpenChange?, class?, children })` — sinwan-ui-core `CollapsibleRoot`.
+- `CollapsibleTrigger({ class?, asChild?, children })` — the toggle (`aria-expanded`); with `asChild`, your button.
+- `CollapsibleContent({ class?, children })` — the animated panel (`--radix-collapsible-content-height`); `class` goes on an inner `div`.
+
+## How it works
+
+Thin wrappers over sinwan-ui-core `overlay` (node_modules/sinwan-ui-core/agents/llms.overlay.txt).
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { mount } from "sinwan/renderer";
+import { nextTick, signal } from "sinwan/reactivity";
+
+const open = signal(false);
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <Collapsible open={open.value} onOpenChange={(v) => (open.value = v)}>
+    <CollapsibleTrigger asChild><Button variant="ghost">Details</Button></CollapsibleTrigger>
+    <CollapsibleContent>Order #42, 3 items.</CollapsibleContent>
+  </Collapsible>
+), root);
+const trigger = root.querySelector("button")!;
+trigger.click();
+await nextTick();
+console.log(open.value, trigger.getAttribute("aria-expanded")); // true true
+```
+
+## Pitfalls
+
+- `CollapsibleTrigger` (with or without `asChild`) sets `aria-expanded` on its element. Before sinwan-ui-core 2.0.0 an `asChild` trigger did not.
+- For several sections, use `Accordion` (keyboard and one-open-at-a-time come with it).
+- **Your copy**: this file lives in your app after `sinwan-ui add collapsible`; edit it freely. To take a registry update, run `sinwan-ui diff collapsible` and apply what you want (`sinwan-ui add collapsible --overwrite` replaces your edits).
+
+## Related
+
+- llms.accordion.txt, node_modules/sinwan-ui-core/agents/llms.overlay.txt

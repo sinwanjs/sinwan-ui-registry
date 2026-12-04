@@ -1,3 +1,4 @@
+/** Agent docs: llms.questionnaire.txt (next to this file). */
 import {
   getRawProps,
   inject,

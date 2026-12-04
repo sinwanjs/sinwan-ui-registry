@@ -1,0 +1,50 @@
+# sinwan-ui-registry — card
+
+> Source: src/components/ui/card.tsx · Import: @/components/ui/card · Item: card (`sinwan-ui add card`)
+
+## Purpose
+
+A bordered surface for grouped content: a header (title, description, and an action in the top corner), content and a footer, in two densities.
+
+## API
+
+- `Card(props)` — `div` props + `{ size?: "default" | "sm" }`; `data-slot="card"`, `data-size`. Spacing comes from the `--card-spacing` variable.
+- `CardHeader`, `CardTitle`, `CardDescription`, `CardAction` (placed in the header's top-end corner), `CardContent`, `CardFooter` — `div`s with `data-slot="card-header" | "card-title" | …`.
+
+## How it works
+
+Styled `div`s; the header is a grid so `CardAction` sits beside the title and description.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Button } from "@/components/ui/button";
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { mount } from "sinwan/renderer";
+
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <Card size="sm" class="max-w-sm">
+    <CardHeader>
+      <CardTitle>Revenue</CardTitle>
+      <CardDescription>This month</CardDescription>
+      <CardAction><Button variant="ghost" size="icon-sm" aria-label="More">⋯</Button></CardAction>
+    </CardHeader>
+    <CardContent>12,400 MAD</CardContent>
+    <CardFooter>Updated 5 min ago</CardFooter>
+  </Card>
+), root);
+const card = root.querySelector("[data-slot=card]")!;
+console.log(card.getAttribute("data-size"), [...card.querySelectorAll("[data-slot^=card-]")].map((el) => el.getAttribute("data-slot")).join(",")); // sm card-header,card-title,card-description,card-action,card-content,card-footer
+```
+
+## Pitfalls
+
+- `CardTitle` is a `div`: for a document outline, put a heading inside (`<CardTitle><h2>…</h2></CardTitle>`).
+- **Your copy**: this file lives in your app after `sinwan-ui add card`; edit it freely. To take a registry update, run `sinwan-ui diff card` and apply what you want (`sinwan-ui add card --overwrite` replaces your edits).
+
+## Related
+
+- llms.item.txt — list rows, llms.empty.txt — empty states

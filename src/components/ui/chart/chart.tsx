@@ -1,3 +1,4 @@
+/** Agent docs: llms.chart.txt (next to this file). */
 import { cc, type SinwanNode } from "sinwan/component";
 
 import { cn } from "../../../lib/utils";
@@ -19,13 +20,13 @@ export const ChartContainer = cc<ChartContainerProps>((props) => {
       data-chart={root.chartId}
       class={cn(
         "relative w-full min-h-[16rem] min-w-0 aspect-video overflow-hidden text-xs",
-        root.class,
+        props.class,
       )}
-      style={root.style}
-      oncontextmenu={root.oncontextmenu}
+      style={props.style}
+      oncontextmenu={props.oncontextmenu}
     >
       <ChartStyle id={root.chartId} config={root.config} />
-      {root.children}
+      {props.children}
     </div>
   );
 });
@@ -52,10 +53,10 @@ export const Chart = cc<ChartProps>((props) => {
         view.nested
           ? "absolute inset-0 size-full min-h-0 min-w-0 overflow-hidden"
           : "relative h-full min-h-[16rem] w-full min-w-0 overflow-hidden",
-        view.class,
+        props.class,
       )}
-      style={view.style}
-      oncontextmenu={view.oncontextmenu}
+      style={props.style}
+      oncontextmenu={props.oncontextmenu}
       ref={(el: HTMLElement | null) => {
         view.hostEl.value = el;
       }}

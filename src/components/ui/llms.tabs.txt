@@ -1,0 +1,54 @@
+# sinwan-ui-registry — tabs
+
+> Source: src/components/ui/tabs.tsx · Import: @/components/ui/tabs · Item: tabs (`sinwan-ui add tabs`)
+
+## Purpose
+
+Tabbed panels, horizontal or vertical, with a filled ("default") or underlined ("line") tab list, full keyboard support (arrows, Home/End, RTL) and one tab stop.
+
+## API
+
+- `Tabs({ value?, defaultValue?, onValueChange?, orientation?: "horizontal" | "vertical" = "horizontal", class?, children })` — sinwan-ui-core `TabsRoot`.
+- `TabsList({ variant?: "default" | "line", class?, children, aria-* })` — `role="tablist"`, `data-variant`.
+- `TabsTrigger({ value, disabled?, class?, children })` — `role="tab"`.
+- `TabsContent({ value, class?, children })` — `role="tabpanel"`, mounted only while active.
+- `tabsListVariants({ variant })` — the list's class string.
+
+## How it works
+
+Styled wrappers over sinwan-ui-core `controls` (node_modules/sinwan-ui-core/agents/llms.controls.txt).
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { mount } from "sinwan/renderer";
+import { nextTick } from "sinwan/reactivity";
+
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <Tabs defaultValue="details">
+    <TabsList variant="line" aria-label="Product">
+      <TabsTrigger value="details">Details</TabsTrigger>
+      <TabsTrigger value="reviews">Reviews</TabsTrigger>
+    </TabsList>
+    <TabsContent value="details">Cotton, made in Fes.</TabsContent>
+    <TabsContent value="reviews">5 stars</TabsContent>
+  </Tabs>
+), root);
+root.querySelector<HTMLElement>("[role=tab][aria-selected=true]")!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+await nextTick();
+console.log(root.querySelector("[role=tablist]")?.getAttribute("data-variant"), root.querySelector("[role=tabpanel]")?.textContent); // line 5 stars
+```
+
+## Pitfalls
+
+- Inactive panels are unmounted: state inside a panel is lost when switching tabs.
+- Copies added before 2026-12-03: a dynamic `class` on `Tabs` (and on `TabsList` / `TabsTrigger` / `TabsContent`) was read once at mount.
+- **Your copy**: this file lives in your app after `sinwan-ui add tabs`; edit it freely. To take a registry update, run `sinwan-ui diff tabs` and apply what you want (`sinwan-ui add tabs --overwrite` replaces your edits).
+
+## Related
+
+- node_modules/sinwan-ui-core/agents/llms.controls.txt, llms.direction.txt

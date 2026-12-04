@@ -1,3 +1,4 @@
+/** Agent docs: llms.drawer.txt (next to this file). */
 import { inject, onUnmounted } from "sinwan/component";
 import { signal, type Signal } from "sinwan/reactivity";
 import { DialogKey } from "sinwan-ui-core/overlay";

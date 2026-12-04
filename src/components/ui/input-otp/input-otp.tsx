@@ -1,3 +1,4 @@
+/** Agent docs: llms.input-otp.txt (next to this file). */
 import { cc } from "sinwan/component";
 import { Show } from "sinwan/control-flow";
 import { Minus } from "lucide";

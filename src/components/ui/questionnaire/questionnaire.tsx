@@ -1,3 +1,4 @@
+/** Agent docs: llms.questionnaire.txt (next to this file). */
 import {
   cc,
   getRawProps,
@@ -524,14 +525,14 @@ type QuestionnaireActionsProps = Omit<JSX.IntrinsicElements["div"], "children"> 
 };
 
 function QuestionnaireActions(props: QuestionnaireActionsProps) {
-  const { class: className, ...rest } = props;
+  const { class: _className, ...rest } = getRawProps(props);
   return (
     <div
       {...rest}
       data-slot="questionnaire-actions"
       class={cn(
         "grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 sm:min-h-8",
-        className,
+        props.class,
       )}
     />
   );
@@ -669,12 +670,12 @@ const QuestionnaireChoiceDescription: SinwanComponent<QuestionnaireChoiceDescrip
   cc(function QuestionnaireChoiceDescription(
     props: QuestionnaireChoiceDescriptionProps,
   ) {
-    const { class: className, ...rest } = props;
+    const { class: _className, ...rest } = getRawProps(props);
     return (
       <span
         {...rest}
         data-slot="questionnaire-choice-description"
-        class={cn("text-muted-foreground", className)}
+        class={cn("text-muted-foreground", props.class)}
       />
     );
   },

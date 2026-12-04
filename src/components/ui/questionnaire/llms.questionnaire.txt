@@ -1,0 +1,135 @@
+# sinwan-ui-registry — questionnaire
+
+> Source: src/components/ui/questionnaire/ (index.ts, questionnaire.tsx, useQuestionnaire.ts) · Import: @/components/ui/questionnaire · Item: questionnaire (`sinwan-ui add questionnaire`)
+
+## Purpose
+
+A one-question-at-a-time form (onboarding, survey, intake): each question is a `<fieldset>` of radio / checkbox choices and optional freeform inputs; Previous / Skip / Next / Submit move through the flow, with validation, keyboard shortcuts and a progress line. It is a real `<form>`: answers submit as `FormData` under each question's `name`.
+
+## API
+
+- `Questionnaire(props: QuestionnaireProps)` — every `<form>` attribute plus `{ item?, defaultItem?, onItemChange?, items?, shortcuts?: QuestionnaireShortcutMode ("letters" | "numbers"), onSubmit?, onReset?, children }`. `item` + `onItemChange` control the active question. `items?: QuestionnaireItemDefinition[]` (`{ name, required?, disabled?, choices?: QuestionnaireChoiceDefinition[] }`) fixes the flow order and lets dev builds warn when the rendered questions/choices differ; without it the DOM order is the flow. `onSubmit` runs only when every question is valid (otherwise the first invalid one is shown and focused). `novalidate` is on unless you pass `noValidate={false}`. `data-current` / `data-total` / `data-first` / `data-last` on the form.
+- `QuestionnaireItem(props: QuestionnaireItemProps)` — `<fieldset>` attributes plus `{ name, required?, multiple? (checkboxes instead of radios), disabled?, invalid?, onStatusChange?(status: QuestionnaireItemStatus — "unanswered" | "answered" | "skipped") }`. Only the active item is shown (`data-active`); the others are `hidden`.
+- `QuestionnaireTitle` (the `<legend>`), `QuestionnaireDescription` (added to `aria-describedby`), `QuestionnaireChoices` (the answers group).
+- `QuestionnaireChoice(props: QuestionnaireChoiceProps)` — `{ value, checked?, defaultChecked?, disabled?, onchange?, render?, children }`: a `<label>` around a native radio/checkbox (`data-slot=questionnaire-choice-input`), `data-state="checked"`, and its shortcut letter/number (`data-shortcut`). `QuestionnaireChoiceDescription` (`QuestionnaireChoiceDescriptionProps` = span attributes) — secondary text inside a choice.
+- `QuestionnaireInput(props: QuestionnaireInputProps)` — a freeform answer (`type?: QuestionnaireInputType`, text by default; any `<input>` attribute); filling it answers the question and submits under the same `name`.
+- `QuestionnaireError({ children? })` — shown while the active question is invalid; default text from `defaultErrorMessage(required)` ("Choose an answer to continue.").
+- `QuestionnaireProgress({ render?, children? })` — "Question 1 of 2" (`QuestionnaireProgressState`: `current`, `total`, `first`, `last`).
+- `QuestionnaireActions` — the button row; `QuestionnairePrevious`, `QuestionnaireSkip` (optional questions only), `QuestionnaireNext`, `QuestionnaireSubmit` (a real submit, shown on the last question) — `Button`'s `size` / `variant`, any `<button>` attribute, `children` (label), `render?`; each hides itself (`hidden`, `inert`) when not applicable (`QuestionnaireNavigationState`).
+- `render` on any part: an element to clone or `(props, state) => node` (`QuestionnaireRender<State>`) — spread `props` on your element.
+- Keyboard: ArrowUp/Down move between answers; ArrowLeft/Right go previous/next (not inside text inputs or radios); Enter on a selected answer, or Ctrl/⌘+Enter anywhere, confirms (next, or submit on the last); with `shortcuts`, A/B/C… or 1/2/3… pick an answer. The active question gets focus after each move.
+- Hooks for custom parts: `useQuestionnaireRoot(props)` → `QuestionnaireRootReturn`, `useQuestionnaire()` → `QuestionnaireContext` (`activeName`, `progress`, `goNext`, `goPrevious`, `skipCurrent`, `flowNames`, …); `useQuestionnaireItemRoot(props)` → `QuestionnaireItemRootReturn`, `useQuestionnaireItem()` → `QuestionnaireItemContext`; `useQuestionnaireChoice(props)` → `QuestionnaireChoiceReturn` (`QuestionnaireChoiceState`); `useQuestionnaireInput(props)` → `QuestionnaireInputReturn` (`QuestionnaireInputState`); `useQuestionnaireDescription(id)`; `useQuestionnaireError(id)` → `QuestionnaireErrorReturn`; `useQuestionnaireNavigation(action: QuestionnaireNavigationAction)` → `QuestionnaireNavigationReturn`. Values are `QuestionnaireValue<T>` (`{ value }`); answers are `QuestionnaireAnswerControl`s.
+- Pure helpers (exported for tests and custom parts): `buildCollection` → `QuestionnaireCollection`, `resolveInitialItem`, `progressState`, `shortcutAlphabet`, `normalizeShortcutKey`, `shortcutsForChoices`, `keyShortcuts`, `hasFilledValue`, `isInputElement`, `isTextEntryElement`, `isRadioElement`, `isEmptyTextLikeInput`, `compareElements`, `joinIds`, `itemIsValid`, `itemShowsInvalid`, `answerMoveTarget` (`AnswerMove`), `collectDefinitionWarnings`, `collectRenderWarnings` (`RenderedQuestionnaireItem`), `reportQuestionnaireWarnings` (silent in production), `nextQuestionnaireId`.
+
+## How it works
+
+Items register with the root; the root computes the flow (from `items` or DOM order), the active question and progress. Next validates the active question first; Submit validates all. Native radios/checkboxes carry the answers, so the form's own submit and reset work (reset restores defaults and the first question).
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Questionnaire, QuestionnaireActions, QuestionnaireChoice, QuestionnaireChoices, QuestionnaireError, QuestionnaireInput, QuestionnaireItem, QuestionnaireNext, QuestionnairePrevious, QuestionnaireProgress, QuestionnaireSkip, QuestionnaireSubmit, QuestionnaireTitle } from "@/components/ui/questionnaire";
+import { mount } from "sinwan/renderer";
+import { nextTick } from "sinwan/reactivity";
+
+let answers = "";
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <Questionnaire
+    shortcuts="letters"
+    onSubmit={(event) => {
+      event.preventDefault();
+      const data = new FormData(event.currentTarget as HTMLFormElement);
+      answers = JSON.stringify({ shops: data.getAll("shops"), extras: data.getAll("extras") });
+    }}
+  >
+    <QuestionnaireProgress />
+    <QuestionnaireItem name="shops" required>
+      <QuestionnaireTitle>How many shops do you run?</QuestionnaireTitle>
+      <QuestionnaireChoices>
+        <QuestionnaireChoice value="1">One</QuestionnaireChoice>
+        <QuestionnaireChoice value="2-5">Two to five</QuestionnaireChoice>
+        <QuestionnaireInput aria-label="Other" placeholder="Other…" />
+      </QuestionnaireChoices>
+      <QuestionnaireError />
+    </QuestionnaireItem>
+    <QuestionnaireItem name="extras" multiple>
+      <QuestionnaireTitle>Anything else?</QuestionnaireTitle>
+      <QuestionnaireChoices>
+        <QuestionnaireChoice value="loyalty">Loyalty</QuestionnaireChoice>
+        <QuestionnaireChoice value="invoices">Invoices</QuestionnaireChoice>
+      </QuestionnaireChoices>
+    </QuestionnaireItem>
+    <QuestionnaireActions>
+      <QuestionnairePrevious />
+      <QuestionnaireSkip />
+      <QuestionnaireNext />
+      <QuestionnaireSubmit />
+    </QuestionnaireActions>
+  </Questionnaire>
+), root);
+await nextTick();
+const active = () => root.querySelector<HTMLElement>("[data-slot=questionnaire-item][data-active]")!;
+const shownButtons = () => [...root.querySelectorAll<HTMLButtonElement>("button")].filter((b) => !b.hidden).map((b) => b.textContent).join(",");
+console.log(root.querySelector("[data-slot=questionnaire-progress]")?.textContent, shownButtons()); // Question 1 of 2 Next
+
+root.querySelector<HTMLElement>("[data-slot=questionnaire-next]")!.click(); // required and unanswered
+await nextTick();
+console.log(active().querySelector("[data-slot=questionnaire-error]")?.textContent); // Choose an answer to continue.
+
+const firstChoice = active().querySelector<HTMLInputElement>("input[value='1']")!;
+firstChoice.focus();
+firstChoice.dispatchEvent(new KeyboardEvent("keydown", { key: "b", bubbles: true, cancelable: true })); // shortcut B
+firstChoice.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true, cancelable: true }));
+await nextTick();
+console.log(root.querySelector("[data-slot=questionnaire-progress]")?.textContent, shownButtons()); // Question 2 of 2 Previous,Skip,Submit
+
+root.querySelector<HTMLElement>("[data-slot=questionnaire-skip]")!.click(); // optional: skip submits on the last question
+await new Promise((resolve) => setTimeout(resolve, 10));
+console.log(answers); // {"shops":["2-5"],"extras":[]}
+```
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+// Translate the built-in texts: children for buttons and errors, render for progress.
+import { Questionnaire, QuestionnaireActions, QuestionnaireChoice, QuestionnaireChoices, QuestionnaireError, QuestionnaireItem, QuestionnaireNext, QuestionnaireProgress, QuestionnaireSubmit, QuestionnaireTitle } from "@/components/ui/questionnaire";
+import { mount } from "sinwan/renderer";
+import { nextTick } from "sinwan/reactivity";
+
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <Questionnaire dir="rtl" lang="ar">
+    <QuestionnaireProgress render={(props, state) => <p {...props}>السؤال {state.current} من {state.total}</p>} />
+    <QuestionnaireItem name="plan" required>
+      <QuestionnaireTitle>ما الخطة؟</QuestionnaireTitle>
+      <QuestionnaireChoices>
+        <QuestionnaireChoice value="basic">أساسي</QuestionnaireChoice>
+      </QuestionnaireChoices>
+      <QuestionnaireError>اختر إجابة للمتابعة.</QuestionnaireError>
+    </QuestionnaireItem>
+    <QuestionnaireActions>
+      <QuestionnaireNext>التالي</QuestionnaireNext>
+      <QuestionnaireSubmit>إرسال</QuestionnaireSubmit>
+    </QuestionnaireActions>
+  </Questionnaire>
+), root);
+await nextTick();
+console.log(root.querySelector("[data-slot=questionnaire-progress]")?.textContent); // السؤال 1 من 1
+console.log(root.querySelector<HTMLButtonElement>("[data-slot=questionnaire-submit]")!.textContent); // إرسال
+```
+
+## Pitfalls
+
+- Every `QuestionnaireItem` needs a unique `name` — it is the `FormData` key and the flow id. Two items with the same name: the later one replaces the first.
+- Read answers in `onSubmit` from `new FormData(event.currentTarget)` and call `event.preventDefault()` unless you want a real page submit. A `multiple` question uses `data.getAll(name)`; a skipped question has no entry.
+- When you pass `items`, keep it in sync with the rendered questions and choices; dev builds `console.warn` the differences (missing/extra choices, order).
+- `QuestionnaireSkip` is hidden on required questions; on the last question Skip submits the form.
+- The built-in texts ("Question 1 of 2", "Next", "Choose an answer to continue.") are English: pass children (or `render` for the progress) to translate them, as in the second example.
+- **Your copy**: this file lives in your app after `sinwan-ui add questionnaire`; edit it freely. To take a registry update, run `sinwan-ui diff questionnaire` and apply what you want (`sinwan-ui add questionnaire --overwrite` replaces your edits).
+
+## Related
+
+- llms.field.txt, llms.radio-group.txt, llms.checkbox.txt, llms.progress.txt, llms.button.txt

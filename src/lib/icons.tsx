@@ -1,3 +1,4 @@
+/** Agent docs: llms.icons.txt (next to this file). */
 import { cc, getRawProps, type SinwanNode } from "sinwan/component";
 import type { IconNode } from "lucide";
 import { cn } from "./utils";

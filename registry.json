@@ -2,6 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/sinwanjs/sinwan-ui-registry/main/registry.schema.json",
   "name": "sinwan-ui",
   "homepage": "https://sinwanjs.com",
+  "cli": ">=1.1.0 <2.0.0",
   "aliasRoots": {
     "components": "src/components",
     "ui": "src/components/ui",
@@ -18,6 +19,10 @@
         {
           "path": "src/components/ui/accordion.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.accordion.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -29,6 +34,10 @@
       "files": [
         {
           "path": "src/components/ui/alert.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.alert.txt",
           "type": "registry:ui"
         }
       ]
@@ -42,6 +51,10 @@
         {
           "path": "src/components/ui/alert-dialog.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.alert-dialog.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -54,6 +67,10 @@
         {
           "path": "src/components/ui/aspect-ratio.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.aspect-ratio.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -65,6 +82,10 @@
       "files": [
         {
           "path": "src/components/ui/attachment.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.attachment.txt",
           "type": "registry:ui"
         }
       ]
@@ -86,6 +107,10 @@
         {
           "path": "src/components/ui/avatar/useAvatar.ts",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/avatar/llms.avatar.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -97,6 +122,10 @@
       "files": [
         {
           "path": "src/components/ui/badge.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.badge.txt",
           "type": "registry:ui"
         }
       ]
@@ -110,6 +139,10 @@
         {
           "path": "src/components/ui/breadcrumb.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.breadcrumb.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -121,6 +154,10 @@
       "files": [
         {
           "path": "src/components/ui/bubble.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.bubble.txt",
           "type": "registry:ui"
         }
       ]
@@ -134,6 +171,10 @@
         {
           "path": "src/components/ui/button.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.button.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -145,6 +186,10 @@
       "files": [
         {
           "path": "src/components/ui/button-group.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.button-group.txt",
           "type": "registry:ui"
         }
       ]
@@ -166,6 +211,10 @@
         {
           "path": "src/components/ui/calendar/useCalendar.ts",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/calendar/llms.calendar.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -177,6 +226,10 @@
       "files": [
         {
           "path": "src/components/ui/card.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.card.txt",
           "type": "registry:ui"
         }
       ]
@@ -197,6 +250,10 @@
         },
         {
           "path": "src/components/ui/carousel/useCarousel.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/carousel/llms.carousel.txt",
           "type": "registry:ui"
         }
       ]
@@ -226,6 +283,10 @@
         {
           "path": "src/lib/echarts-modules.d.ts",
           "type": "registry:lib"
+        },
+        {
+          "path": "src/components/ui/chart/llms.chart.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -238,6 +299,10 @@
         {
           "path": "src/components/ui/checkbox.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.checkbox.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -249,6 +314,10 @@
       "files": [
         {
           "path": "src/components/ui/collapsible.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.collapsible.txt",
           "type": "registry:ui"
         }
       ]
@@ -270,6 +339,10 @@
         {
           "path": "src/components/ui/combobox/useCombobox.ts",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/combobox/llms.combobox.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -290,6 +363,10 @@
         {
           "path": "src/components/ui/command/useCommand.ts",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/command/llms.command.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -309,6 +386,10 @@
         },
         {
           "path": "src/components/ui/context-menu/useContextMenu.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/context-menu/llms.context-menu.txt",
           "type": "registry:ui"
         }
       ]
@@ -354,6 +435,10 @@
         {
           "path": "src/components/ui/data-table/useDataTable.ts",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/data-table/llms.data-table.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -366,6 +451,10 @@
         {
           "path": "src/components/ui/dialog.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.dialog.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -377,6 +466,10 @@
       "files": [
         {
           "path": "src/components/ui/direction.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.direction.txt",
           "type": "registry:ui"
         }
       ]
@@ -398,6 +491,10 @@
         {
           "path": "src/components/ui/drawer/useDrawer.ts",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/drawer/llms.drawer.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -418,6 +515,10 @@
         {
           "path": "src/components/ui/dropdown-menu/useDropdownMenu.ts",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/dropdown-menu/llms.dropdown-menu.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -430,6 +531,10 @@
         {
           "path": "src/components/ui/empty.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.empty.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -441,6 +546,10 @@
       "files": [
         {
           "path": "src/components/ui/field.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.field.txt",
           "type": "registry:ui"
         }
       ]
@@ -462,6 +571,10 @@
         {
           "path": "src/components/ui/hover-card/useHoverCard.ts",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/hover-card/llms.hover-card.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -475,6 +588,10 @@
         {
           "path": "src/lib/icons.tsx",
           "type": "registry:lib"
+        },
+        {
+          "path": "src/lib/llms.icons.txt",
+          "type": "registry:lib"
         }
       ]
     },
@@ -487,6 +604,10 @@
         {
           "path": "src/components/ui/input.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.input.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -498,6 +619,10 @@
       "files": [
         {
           "path": "src/components/ui/input-group.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.input-group.txt",
           "type": "registry:ui"
         }
       ]
@@ -519,6 +644,10 @@
         {
           "path": "src/components/ui/input-otp/useInputOtp.ts",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/input-otp/llms.input-otp.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -530,6 +659,10 @@
       "files": [
         {
           "path": "src/components/ui/item.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.item.txt",
           "type": "registry:ui"
         }
       ]
@@ -543,6 +676,10 @@
         {
           "path": "src/components/ui/kbd.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.kbd.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -555,6 +692,10 @@
         {
           "path": "src/components/ui/label.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.label.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -566,6 +707,10 @@
       "files": [
         {
           "path": "src/components/ui/marker.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.marker.txt",
           "type": "registry:ui"
         }
       ]
@@ -587,6 +732,10 @@
         {
           "path": "src/components/ui/menubar/useMenubar.ts",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/menubar/llms.menubar.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -598,6 +747,10 @@
       "files": [
         {
           "path": "src/components/ui/message.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.message.txt",
           "type": "registry:ui"
         }
       ]
@@ -619,6 +772,10 @@
         {
           "path": "src/components/ui/message-scroller/useMessageScroller.ts",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/message-scroller/llms.message-scroller.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -630,6 +787,10 @@
       "files": [
         {
           "path": "src/components/ui/native-select.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.native-select.txt",
           "type": "registry:ui"
         }
       ]
@@ -651,6 +812,10 @@
         {
           "path": "src/components/ui/navigation-menu/useNavigationMenu.ts",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/navigation-menu/llms.navigation-menu.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -662,6 +827,10 @@
       "files": [
         {
           "path": "src/components/ui/pagination.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.pagination.txt",
           "type": "registry:ui"
         }
       ]
@@ -675,6 +844,10 @@
         {
           "path": "src/components/ui/popover.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.popover.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -686,6 +859,10 @@
       "files": [
         {
           "path": "src/components/ui/progress.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.progress.txt",
           "type": "registry:ui"
         }
       ]
@@ -707,6 +884,10 @@
         {
           "path": "src/components/ui/questionnaire/useQuestionnaire.ts",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/questionnaire/llms.questionnaire.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -718,6 +899,10 @@
       "files": [
         {
           "path": "src/components/ui/radio-group.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.radio-group.txt",
           "type": "registry:ui"
         }
       ]
@@ -739,6 +924,10 @@
         {
           "path": "src/components/ui/resizable/useResizable.ts",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/resizable/llms.resizable.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -758,6 +947,10 @@
         },
         {
           "path": "src/components/ui/scroll-area/useScrollArea.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/scroll-area/llms.scroll-area.txt",
           "type": "registry:ui"
         }
       ]
@@ -779,6 +972,10 @@
         {
           "path": "src/components/ui/select/useSelect.ts",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/select/llms.select.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -791,6 +988,10 @@
         {
           "path": "src/components/ui/separator.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.separator.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -802,6 +1003,10 @@
       "files": [
         {
           "path": "src/components/ui/sheet.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.sheet.txt",
           "type": "registry:ui"
         }
       ]
@@ -823,6 +1028,10 @@
         {
           "path": "src/components/ui/sidebar/useSidebar.ts",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/sidebar/llms.sidebar.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -834,6 +1043,10 @@
       "files": [
         {
           "path": "src/components/ui/skeleton.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.skeleton.txt",
           "type": "registry:ui"
         }
       ]
@@ -855,6 +1068,10 @@
         {
           "path": "src/components/ui/slider/useSlider.ts",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/slider/llms.slider.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -867,6 +1084,10 @@
         {
           "path": "src/components/ui/sonner.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.sonner.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -878,6 +1099,10 @@
       "files": [
         {
           "path": "src/components/ui/spinner.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.spinner.txt",
           "type": "registry:ui"
         }
       ]
@@ -903,6 +1128,10 @@
         {
           "path": "src/components/ui/switch.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.switch.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -914,6 +1143,10 @@
       "files": [
         {
           "path": "src/components/ui/table.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.table.txt",
           "type": "registry:ui"
         }
       ]
@@ -927,6 +1160,10 @@
         {
           "path": "src/components/ui/tabs.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.tabs.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -939,6 +1176,10 @@
         {
           "path": "src/components/ui/textarea.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.textarea.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -950,6 +1191,10 @@
       "files": [
         {
           "path": "src/components/ui/toggle.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.toggle.txt",
           "type": "registry:ui"
         }
       ]
@@ -971,6 +1216,10 @@
         {
           "path": "src/components/ui/toggle-group/useToggleGroup.ts",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/toggle-group/llms.toggle-group.txt",
+          "type": "registry:ui"
         }
       ]
     },
@@ -982,6 +1231,10 @@
       "files": [
         {
           "path": "src/components/ui/tooltip.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/llms.tooltip.txt",
           "type": "registry:ui"
         }
       ]
@@ -995,6 +1248,10 @@
         {
           "path": "src/hooks/use-mobile.ts",
           "type": "registry:hook"
+        },
+        {
+          "path": "src/hooks/llms.use-mobile.txt",
+          "type": "registry:hook"
         }
       ]
     },
@@ -1006,6 +1263,10 @@
       "files": [
         {
           "path": "src/lib/utils.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "src/lib/llms.utils.txt",
           "type": "registry:lib"
         }
       ]

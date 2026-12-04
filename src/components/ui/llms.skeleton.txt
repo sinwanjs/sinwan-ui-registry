@@ -1,0 +1,44 @@
+# sinwan-ui-registry — skeleton
+
+> Source: src/components/ui/skeleton.tsx · Import: @/components/ui/skeleton · Item: skeleton (`sinwan-ui add skeleton`)
+
+## Purpose
+
+A pulsing grey block that stands in for content while it loads. Size it with classes (`h-4 w-32`, `size-10 rounded-full`).
+
+## API
+
+`Skeleton(props: JSX.IntrinsicElements["div"])` — `class` merged with `cn`. Renders `<div data-slot="skeleton">` (`animate-pulse rounded-md bg-muted`).
+
+## How it works
+
+A styled `div`; the animation is Tailwind's `animate-pulse`.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Skeleton } from "@/components/ui/skeleton";
+import { Show } from "sinwan/control-flow";
+import { mount } from "sinwan/renderer";
+import { signal } from "sinwan/reactivity";
+
+const user = signal<string | null>(null);
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => <Show when={user.value !== null} fallback={<Skeleton class="h-4 w-32" />}><p>{user.value}</p></Show>, root);
+console.log(root.querySelector("[data-slot=skeleton]")?.className.includes("w-32")); // true
+user.value = "Ana";
+await Promise.resolve();
+console.log(root.textContent, root.querySelector("[data-slot=skeleton]")); // Ana null
+```
+
+## Pitfalls
+
+- Give the skeleton the size of the content it replaces, so the layout does not jump when the data arrives.
+- Screen readers see nothing: set `aria-busy="true"` on the region that is loading.
+- **Your copy**: this file lives in your app after `sinwan-ui add skeleton`; edit it freely. To take a registry update, run `sinwan-ui diff skeleton` and apply what you want (`sinwan-ui add skeleton --overwrite` replaces your edits).
+
+## Related
+
+- llms.spinner.txt — an indeterminate spinner

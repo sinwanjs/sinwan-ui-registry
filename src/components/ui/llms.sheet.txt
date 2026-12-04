@@ -1,0 +1,52 @@
+# sinwan-ui-registry — sheet
+
+> Source: src/components/ui/sheet.tsx · Import: @/components/ui/sheet · Item: sheet (`sinwan-ui add sheet`)
+
+## Purpose
+
+A dialog that slides in from a screen edge (filters, details, the mobile sidebar): same focus and Escape behavior as `Dialog`, panel on the right by default.
+
+## API
+
+- `Sheet({ open?, defaultOpen?, onOpenChange?, children })`, `SheetTrigger({ asChild?, class?, children })`, `SheetClose({ asChild?, class?, children })`.
+- `SheetContent(props: SheetContentProps)` — `{ side?: "top" | "right" | "bottom" | "left" = "right", showCloseButton? = true, overlayClass?, style?, dir?, class?, data-*, children }`; `data-slot="sheet-content"`, `data-side`. `style` and `dir` apply to the content wrapper (for RTL panels).
+- `SheetHeader`, `SheetFooter` (pushed to the bottom), `SheetTitle`, `SheetDescription`.
+
+## How it works
+
+The sinwan-ui-core dialog (node_modules/sinwan-ui-core/agents/llms.overlay.txt) with side-specific slide animations; `SheetContent` and `SheetOverlay` are `cc` components.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { mount } from "sinwan/renderer";
+import { nextTick } from "sinwan/reactivity";
+
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <Sheet>
+    <SheetTrigger asChild><Button variant="outline">Filters</Button></SheetTrigger>
+    <SheetContent side="left">
+      <SheetHeader><SheetTitle>Filters</SheetTitle><SheetDescription>Narrow the orders.</SheetDescription></SheetHeader>
+    </SheetContent>
+  </Sheet>
+), root);
+root.querySelector("button")!.click();
+await nextTick();
+const panel = document.querySelector("[data-slot=sheet-content]")!;
+console.log(panel.getAttribute("data-side"), panel.getAttribute("role"), document.getElementById(panel.getAttribute("aria-labelledby")!)?.textContent); // left dialog Filters
+```
+
+## Pitfalls
+
+- Always render a `SheetTitle` (it names the dialog), even if visually hidden.
+- For touch drag-to-dismiss from the bottom, use `Drawer`.
+- **Your copy**: this file lives in your app after `sinwan-ui add sheet`; edit it freely. To take a registry update, run `sinwan-ui diff sheet` and apply what you want (`sinwan-ui add sheet --overwrite` replaces your edits).
+
+## Related
+
+- llms.dialog.txt, llms.drawer.txt, llms.sidebar.txt (mobile sheet)

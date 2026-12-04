@@ -1,0 +1,52 @@
+# sinwan-ui-registry — pagination
+
+> Source: src/components/ui/pagination.tsx · Import: @/components/ui/pagination · Item: pagination (`sinwan-ui add pagination`)
+
+## Purpose
+
+Page navigation links: previous/next with labels, numbered pages with the current one marked, and an ellipsis. Pure markup: you compute the pages and the links (`?page=3`).
+
+## API
+
+- `Pagination` — `<nav aria-label="pagination" data-slot="pagination">`; `PaginationContent` — the `<ul>`; `PaginationItem` — an `<li>`.
+- `PaginationLink(props: PaginationLinkProps)` — an `<a>` styled as a `Button` (`ghost`, or `outline` when `isActive`), `{ isActive?, size? = "icon", children? }` + `<a>` props; the active one gets `aria-current="page"` and `data-active`.
+- `PaginationPrevious` / `PaginationNext` — links with a chevron and `text` (default "Previous"/"Next", hidden below `sm`), `aria-label="Go to previous/next page"`.
+- `PaginationEllipsis` — "…" for skipped pages.
+
+## How it works
+
+`PaginationLink` is `<Button asChild>` around an `<a>`, so your `href`, `onclick` and attributes stay on the link.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
+import { mount } from "sinwan/renderer";
+
+const page = 2;
+const pages = [1, 2, 3];
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <Pagination>
+    <PaginationContent>
+      <PaginationItem><PaginationPrevious href={`?page=${page - 1}`} /></PaginationItem>
+      {pages.map((n) => <PaginationItem><PaginationLink href={`?page=${n}`} isActive={n === page}>{n}</PaginationLink></PaginationItem>)}
+      <PaginationItem><PaginationNext href={`?page=${page + 1}`} /></PaginationItem>
+    </PaginationContent>
+  </Pagination>
+), root);
+const current = root.querySelector("[aria-current=page]")!;
+console.log(current.textContent, current.getAttribute("href"), root.querySelector("[aria-label='Go to next page']")?.getAttribute("href")); // 2 ?page=2 ?page=3
+```
+
+## Pitfalls
+
+- On the first/last page, render previous/next without `href` and with `aria-disabled="true"` (or omit them): the component does not know the page count.
+- `PaginationEllipsis` reads "More pages" to screen readers (only the icon is hidden). Copies added before 2026-12-03: the whole ellipsis was `aria-hidden`.
+- **Your copy**: this file lives in your app after `sinwan-ui add pagination`; edit it freely. To take a registry update, run `sinwan-ui diff pagination` and apply what you want (`sinwan-ui add pagination --overwrite` replaces your edits).
+
+## Related
+
+- llms.data-table.txt — built-in pagination for tables

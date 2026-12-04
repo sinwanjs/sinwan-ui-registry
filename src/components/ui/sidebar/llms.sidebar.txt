@@ -1,0 +1,92 @@
+# sinwan-ui-registry — sidebar
+
+> Source: src/components/ui/sidebar/ (index.ts, sidebar.tsx, useSidebar.ts) · Import: @/components/ui/sidebar · Item: sidebar (`sinwan-ui add sidebar`)
+
+## Purpose
+
+An app shell's side navigation: a collapsible sidebar (off-canvas, or icon-only rail) with header, groups, menus, sub-menus, badges and actions, plus the main area beside it. On mobile it becomes a sheet. The open state is remembered (cookie + localStorage) and Ctrl/⌘+B toggles it (except while typing in a field).
+
+## API
+
+- `SidebarProvider(props: SidebarProviderProps)` — `<div>` attributes plus `{ defaultOpen? = true, open?, onOpenChange?, children }`: wraps the sidebar and the page; sets `--sidebar-width` (16rem) / `--sidebar-width-icon` (3rem) (`SIDEBAR_WIDTH_MOBILE` = 18rem). Uncontrolled, the stored state wins over `defaultOpen`.
+- `Sidebar(props: SidebarProps)` — `{ side?: "left" | "right", variant?: "sidebar" | "floating" | "inset", collapsible?: "offcanvas" | "icon" | "none", dir? (mobile sheet only), class?, children }`; `data-state="expanded" | "collapsed"`, `data-collapsible`. On mobile (`useIsMobile`) it renders in a sheet.
+- `SidebarTrigger(props: SidebarTriggerProps)` — a ghost icon `Button` ("Toggle Sidebar") with `aria-expanded` (the sheet's state on mobile) that toggles it (your `onclick` runs first); `SidebarRail` — a thin edge button that toggles it.
+- `SidebarInset` — the `<main>` beside the sidebar (rounded with `variant="inset"`).
+- Layout: `SidebarHeader`, `SidebarContent` (scrolls), `SidebarFooter`, `SidebarSeparator`, `SidebarInput` (a small `Input`).
+- Groups: `SidebarGroup`, `SidebarGroupLabel({ asChild? })`, `SidebarGroupAction({ asChild? })`, `SidebarGroupContent`.
+- Menus: `SidebarMenu` (`<ul>`), `SidebarMenuItem` (`<li>`), `SidebarMenuButton(props: SidebarMenuButtonProps)` — `<button>` attributes plus `{ asChild?, isActive?, tooltip?: SidebarMenuButtonTooltip (string | { children, class }), variant?: "default" | "outline", size?: "default" | "sm" | "lg" }` (`data-active` and `aria-current="page"` while `isActive`; the tooltip shows only when collapsed to icons); `SidebarMenuAction({ asChild?, showOnHover? })`, `SidebarMenuBadge`, `SidebarMenuSkeleton({ showIcon? })`.
+- Sub-menus: `SidebarMenuSub` (`<ul>`), `SidebarMenuSubItem`, `SidebarMenuSubButton({ href?, isActive?, size?: "sm" | "md", asChild? })` — an `<a>` (`data-active` and `aria-current="page"` while `isActive`).
+- `useSidebar()` → `SidebarContext`: `state()` → `SidebarState` (`"expanded" | "collapsed"`), `open` (a `Computed<boolean>`: follows a controlled `open` prop; change it with `setOpen`), `setOpen`, `openMobile`, `setOpenMobile`, `isMobile()`, `toggleSidebar()`.
+- Hooks for custom parts: `useSidebarRoot(props)` → `SidebarRootReturn` (`context`, `style`, `rest`); `useSidebarTrigger(props)` → `SidebarTriggerReturn` (`rest`, `onClick`, `expanded`); `useSidebarMenuButton(options: SidebarMenuButtonOptions)` → `SidebarMenuButtonReturn` (`active`, `tooltip`, `tooltipVisible`); `useSidebarMenuSkeleton()` → `SidebarMenuSkeletonReturn` (random width); `useSidebarSheetSync(props: SidebarSheetSyncProps)` — syncs the mobile sheet's open state.
+
+## How it works
+
+The provider owns `open` (desktop; a controlled `open` prop wins) and `openMobile` (sheet) and listens for Ctrl/⌘+B on the window (one listener, even with nested providers; ignored in inputs, textareas, selects and contenteditable elements, and when another handler already called `preventDefault`). Every change is written to the `sidebar_state` cookie and localStorage. Styling follows `data-state` / `data-collapsible` on the sidebar (`group-data-[collapsible=icon]:hidden` hides labels in icon mode).
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupLabel, SidebarInset, SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { mount } from "sinwan/renderer";
+import { nextTick, signal } from "sinwan/reactivity";
+
+const path = signal("/");
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <SidebarProvider>
+    <Sidebar collapsible="icon">
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel>Shop</SidebarGroupLabel>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton isActive={path.value === "/"} tooltip="Dashboard" onclick={() => (path.value = "/")}>Dashboard</SidebarMenuButton>
+              <SidebarMenuBadge>3</SidebarMenuBadge>
+              <SidebarMenuSub>
+                <SidebarMenuSubItem>
+                  <SidebarMenuSubButton href="/sales" isActive={path.value === "/sales"}>Sales</SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+              </SidebarMenuSub>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarGroup>
+      </SidebarContent>
+    </Sidebar>
+    <SidebarInset>
+      <header><SidebarTrigger /></header>
+    </SidebarInset>
+  </SidebarProvider>
+), root);
+await nextTick();
+const sidebar = root.querySelector("[data-slot=sidebar]")!;
+const active = (slot: string) => root.querySelector(`[data-slot=${slot}]`)!.hasAttribute("data-active");
+console.log(sidebar.getAttribute("data-state"), active("sidebar-menu-button"), active("sidebar-menu-sub-button")); // expanded true false
+
+path.value = "/sales";
+await nextTick();
+console.log(active("sidebar-menu-button"), active("sidebar-menu-sub-button")); // false true
+
+root.querySelector<HTMLElement>("[data-slot=sidebar-trigger]")!.click();
+await nextTick();
+const trigger = root.querySelector<HTMLElement>("[data-slot=sidebar-trigger]")!;
+console.log(sidebar.getAttribute("data-state"), localStorage.getItem("sidebar_state"), trigger.getAttribute("aria-expanded")); // collapsed false false
+
+window.dispatchEvent(new KeyboardEvent("keydown", { key: "b", ctrlKey: true }));
+await nextTick();
+console.log(sidebar.getAttribute("data-state")); // expanded
+```
+
+## Pitfalls
+
+- `useSidebar().open` is read-only (a computed): assigning `open.value` is a type error — call `setOpen(next)`.
+- The trigger's name is the hidden "Toggle Sidebar" text (English — edit your copy to translate it, and the mobile sheet's "Sidebar" title); it has no `aria-controls`.
+- Copies added before 2026-12-03: `SidebarMenuSubButton` (`isActive`), `SidebarGroupLabel`, `SidebarGroupAction` and `SidebarMenuAction` copied their props at mount and `SidebarMenuButton`'s `class` was read once (the "pass the path as an argument" workaround can go); with a controlled `open`, `useSidebar().open` kept its first value (`state()` was right); Ctrl/⌘+B also fired while typing in a field; the trigger had no `aria-expanded`.
+- Collapsed to icons, labels hide; give each `SidebarMenuButton` a `tooltip` so the icon still has a visible name.
+- `side` is physical (`left` / `right`), not logical: in an RTL app pass `side="right"` yourself to put the sidebar at the start edge. `dir` is only passed to the mobile sheet.
+- **Your copy**: this file lives in your app after `sinwan-ui add sidebar`; edit it freely. To take a registry update, run `sinwan-ui diff sidebar` and apply what you want (`sinwan-ui add sidebar --overwrite` replaces your edits).
+
+## Related
+
+- llms.sheet.txt (mobile), llms.tooltip.txt, llms.collapsible.txt (collapsible groups), llms.skeleton.txt, ../../../hooks/llms.use-mobile.txt

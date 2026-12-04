@@ -1,3 +1,4 @@
+/** Agent docs: llms.alert.txt (next to this file). */
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "../../lib/utils";

@@ -1,3 +1,4 @@
+/** Agent docs: llms.input.txt (next to this file). */
 import { cn } from "../../lib/utils";
 
 export function Input({

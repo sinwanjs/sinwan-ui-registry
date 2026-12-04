@@ -1,0 +1,50 @@
+# sinwan-ui-registry — bubble
+
+> Source: src/components/ui/bubble.tsx · Import: @/components/ui/bubble · Item: bubble (`sinwan-ui add bubble`)
+
+## Purpose
+
+Chat bubbles: the colored balloon around a message's text, aligned to the start or the end, with reactions (emoji chips) pinned to a corner, and a group for consecutive bubbles.
+
+## API
+
+- `Bubble(props)` — `div` props + `{ variant?: "default" | "secondary" | "muted" | "tinted" | "outline" | "ghost" | "destructive", align?: "start" | "end" }`; `data-slot="bubble"`, `data-variant`, `data-align`.
+- `BubbleContent(props)` — the text area (`div` props + `asChild?`), `data-slot="bubble-content"`.
+- `BubbleReactions(props)` — `div` props + `{ side?: "top" | "bottom" = "bottom", align?: "start" | "end" = "end" }`, positioned over the bubble's edge.
+- `BubbleGroup` — a column of bubbles.
+
+## How it works
+
+Styled elements; `asChild` goes through sinwan-ui-core `Slot`.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Bubble, BubbleContent, BubbleGroup, BubbleReactions } from "@/components/ui/bubble";
+import { mount } from "sinwan/renderer";
+
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <BubbleGroup>
+    <Bubble variant="muted"><BubbleContent>Order shipped?</BubbleContent></Bubble>
+    <Bubble align="end">
+      <BubbleContent>Yes, this morning.</BubbleContent>
+      <BubbleReactions side="bottom" align="start">👍</BubbleReactions>
+    </Bubble>
+  </BubbleGroup>
+), root);
+const bubbles = root.querySelectorAll("[data-slot=bubble]");
+console.log(bubbles[0]?.getAttribute("data-variant"), bubbles[1]?.getAttribute("data-align"), bubbles[1]?.querySelector("[data-slot=bubble-reactions]")?.getAttribute("data-side")); // muted end bottom
+```
+
+## Pitfalls
+
+- Copies added before 2026-12-03: `BubbleContent` read its props once at mount (a later `class` change was not applied).
+- Leave room below a bubble with reactions (they overflow its bottom edge).
+- **Your copy**: this file lives in your app after `sinwan-ui add bubble`; edit it freely. To take a registry update, run `sinwan-ui diff bubble` and apply what you want (`sinwan-ui add bubble --overwrite` replaces your edits).
+
+## Related
+
+- llms.message.txt — the row around a bubble, llms.message-scroller.txt

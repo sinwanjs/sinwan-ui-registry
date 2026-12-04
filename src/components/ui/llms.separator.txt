@@ -1,0 +1,42 @@
+# sinwan-ui-registry — separator
+
+> Source: src/components/ui/separator.tsx · Import: @/components/ui/separator · Item: separator (`sinwan-ui add separator`)
+
+## Purpose
+
+A 1px line between groups of content, horizontal (full width) or vertical (full height of a flex row). Decorative by default (hidden from screen readers); `decorative={false}` makes it a real `role="separator"`.
+
+## API
+
+`Separator(props: SeparatorProps)` — `SeparatorProps` = `div` props + `{ orientation?: "horizontal" | "vertical" = "horizontal", decorative?: boolean = true }`. Renders `<div data-slot="separator" data-orientation>` with `data-horizontal`/`data-vertical`, and `role="none"` (decorative) or `role="separator"` + `aria-orientation`.
+
+## How it works
+
+A styled `div`; size comes from `data-horizontal:h-px w-full` / `data-vertical:w-px self-stretch`.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Separator } from "@/components/ui/separator";
+import { mount } from "sinwan/renderer";
+
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <div class="flex h-5 items-center gap-4">
+    <span>Blog</span><Separator orientation="vertical" /><span>Docs</span><Separator orientation="vertical" decorative={false} />
+  </div>
+), root);
+const [first, second] = root.querySelectorAll("[data-slot=separator]");
+console.log(first?.getAttribute("role"), second?.getAttribute("role"), second?.getAttribute("aria-orientation")); // none separator vertical
+```
+
+## Pitfalls
+
+- A vertical separator needs a parent with a height (a flex row with `h-5` or items that stretch).
+- **Your copy**: this file lives in your app after `sinwan-ui add separator`; edit it freely. To take a registry update, run `sinwan-ui diff separator` and apply what you want (`sinwan-ui add separator --overwrite` replaces your edits).
+
+## Related
+
+- llms.button-group.txt (`ButtonGroupSeparator`), llms.field.txt (`FieldSeparator`)

@@ -1,0 +1,52 @@
+# sinwan-ui-registry — avatar
+
+> Source: src/components/ui/avatar/ (index.ts, avatar.tsx, useAvatar.ts) · Import: @/components/ui/avatar · Item: avatar (`sinwan-ui add avatar`)
+
+## Purpose
+
+A round user picture with a fallback (initials or an icon) shown while the image loads or when it fails, an optional status badge, and a stacked group with a "+3" count.
+
+## API
+
+- `Avatar(props: AvatarProps)` — `div` props + `{ size?: "default" | "sm" | "lg" }`; `data-slot="avatar"`; provides `AvatarContext` (`{ loaded, failed }` signals).
+- `AvatarImage(props: AvatarImageProps)` — `<img>` props (`src`, `alt`, `onload`, `onerror`); shown unless it failed.
+- `AvatarFallback(props: AvatarFallbackProps)` — shown until the image has loaded, or after it failed.
+- `AvatarBadge(props: AvatarBadgeProps)` — a status dot/icon at the corner.
+- `AvatarGroup(props: AvatarGroupProps)` — overlapping row; `AvatarGroupCount(props: AvatarGroupCountProps)` — the "+N" bubble.
+- Hooks: `useAvatarRoot()` (creates and provides the context), `useAvatar()` (reads it), `useAvatarImage(options: AvatarImageOptions)` → `AvatarImageReturn` `{ visible, loaded, onLoad, onError }` (your `onload`/`onerror` still run), `useAvatarFallback()` → `AvatarFallbackReturn` `{ visible }`.
+
+## How it works
+
+The image's load/error events flip the shared `loaded`/`failed` signals; image and fallback show or hide from them.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount, AvatarImage } from "@/components/ui/avatar";
+import { mount } from "sinwan/renderer";
+import { nextTick } from "sinwan/reactivity";
+
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => (
+  <AvatarGroup>
+    <Avatar size="sm"><AvatarImage src="/missing.png" alt="Ana" /><AvatarFallback>AN</AvatarFallback></Avatar>
+    <AvatarGroupCount>+3</AvatarGroupCount>
+  </AvatarGroup>
+), root);
+const fallback = () => root.querySelector("[data-slot=avatar-fallback]");
+console.log(fallback()?.textContent); // AN
+root.querySelector("img")!.dispatchEvent(new Event("error"));
+await nextTick();
+console.log(fallback()?.textContent, root.querySelector("[data-slot=avatar-group-count]")?.textContent); // AN +3
+```
+
+## Pitfalls
+
+- Give `AvatarImage` an `alt` (the person's name); the fallback should be short (initials) since it is read too.
+- **Your copy**: this file lives in your app after `sinwan-ui add avatar`; edit it freely. To take a registry update, run `sinwan-ui diff avatar` and apply what you want (`sinwan-ui add avatar --overwrite` replaces your edits).
+
+## Related
+
+- llms.item.txt (media), llms.message.txt

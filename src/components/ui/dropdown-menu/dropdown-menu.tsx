@@ -1,3 +1,4 @@
+/** Agent docs: llms.dropdown-menu.txt (next to this file). */
 import { cc, type SinwanNode } from "sinwan/component";
 import { Show } from "sinwan/control-flow";
 import { Check, ChevronRight } from "lucide";
@@ -51,7 +52,15 @@ function DropdownMenuTrigger({
   const trigger = useDropdownMenuTrigger();
   if (asChild) {
     return (
-      <Slot class={className} onclick={trigger.toggle} ref={trigger.setTrigger}>
+      <Slot
+        class={className}
+        aria-haspopup="menu"
+        aria-expanded={trigger.open.value}
+        aria-controls={trigger.open.value ? trigger.contentId : undefined}
+        onclick={trigger.toggle}
+        onkeydown={trigger.onKeyDown}
+        ref={trigger.setTrigger}
+      >
         {children}
       </Slot>
     );
@@ -61,8 +70,11 @@ function DropdownMenuTrigger({
       type="button"
       data-slot="dropdown-menu-trigger"
       class={className}
+      aria-haspopup="menu"
       aria-expanded={trigger.open.value}
+      aria-controls={trigger.open.value ? trigger.contentId : undefined}
       onclick={trigger.toggle}
+      onkeydown={trigger.onKeyDown}
       ref={trigger.setTrigger}
     >
       {children}
@@ -86,11 +98,14 @@ function DropdownMenuContent(props: DropdownMenuContentProps) {
       <UiPortal>
         <div
           data-slot="dropdown-menu-content"
+          id={content.id}
           data-state={content.state.value}
           data-side={content.side.value}
           role="menu"
+          tabIndex={-1}
+          onkeydown={content.onKeyDown}
           class={cn(
-            "z-50 max-h-96 min-w-32 overflow-x-hidden overflow-y-auto rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-200 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-closed:!fill-mode-forwards",
+            "z-50 max-h-96 min-w-32 overflow-x-hidden outline-none overflow-y-auto rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-200 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-closed:!fill-mode-forwards",
             props.class,
           )}
           style={content.style.value}
@@ -348,7 +363,7 @@ function DropdownMenuSubContent({
       api={sub}
       slot="dropdown-menu-sub-content"
       class={cn(
-        "z-50 min-w-[96px] overflow-hidden rounded-lg bg-popover p-1 text-popover-foreground shadow-lg ring-1 ring-foreground/10 duration-200 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-closed:!fill-mode-forwards",
+        "z-50 min-w-[96px] overflow-hidden rounded-lg bg-popover p-1 outline-none text-popover-foreground shadow-lg ring-1 ring-foreground/10 duration-200 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-closed:!fill-mode-forwards",
         className,
       )}
     >

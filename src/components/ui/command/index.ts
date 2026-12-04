@@ -1,3 +1,4 @@
+/** Agent docs: llms.command.txt (next to this file). */
 export {
   Command,
   CommandDialog,
@@ -10,11 +11,16 @@ export {
   CommandShortcut,
 } from "./command";
 export {
+  CommandDialogKey,
   useCommand,
+  useCommandGroup,
   useCommandInput,
   useCommandItem,
+  useCommandKeyDown,
   useCommandRoot,
   type CommandContext,
+  type CommandGroupContext,
+  type CommandGroupReturn,
   type CommandItemProps,
   type CommandItemReturn,
 } from "./useCommand";

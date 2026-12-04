@@ -1,3 +1,4 @@
+/** Agent docs: llms.button-group.txt (next to this file). */
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { Slot } from "sinwan-ui-core/slot";
@@ -45,19 +46,29 @@ function ButtonGroupText({
 }: JSX.IntrinsicElements["div"] & {
   asChild?: boolean;
 }) {
-  const shared = {
-    class: cn(
-      "flex items-center gap-2 rounded-lg border bg-muted px-2.5 text-sm font-medium [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
-      className,
-    ),
-    ...props,
-  };
-
   if (asChild) {
-    return <Slot {...shared} />;
+    return (
+      <Slot
+        data-slot="button-group-text"
+        class={cn(
+          "flex items-center gap-2 rounded-lg border bg-muted px-2.5 text-sm font-medium [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
+          className,
+        )}
+        {...props}
+      />
+    );
   }
 
-  return <div {...shared} />;
+  return (
+    <div
+      data-slot="button-group-text"
+      class={cn(
+        "flex items-center gap-2 rounded-lg border bg-muted px-2.5 text-sm font-medium [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 
 function ButtonGroupSeparator({
