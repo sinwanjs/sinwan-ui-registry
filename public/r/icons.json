@@ -6,7 +6,7 @@
   "description": "Lucide icon component shared by sinwan-ui components.",
   "dependencies": [
     "lucide@^0.544.0",
-    "sinwan@^2.1.0"
+    "sinwan@^2.6.2"
   ],
   "devDependencies": [],
   "registryDependencies": [

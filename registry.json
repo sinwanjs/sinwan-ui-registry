@@ -583,7 +583,7 @@
       "type": "registry:lib",
       "title": "Icons",
       "description": "Lucide icon component shared by sinwan-ui components.",
-      "dependencies": ["sinwan@^2.1.0"],
+      "dependencies": ["sinwan@^2.6.2"],
       "files": [
         {
           "path": "src/lib/icons.tsx",
@@ -1260,6 +1260,7 @@
       "type": "registry:lib",
       "title": "Utils",
       "description": "Class name helper combining clsx and tailwind-merge.",
+      "dependencies": ["sinwan@^2.6.2"],
       "files": [
         {
           "path": "src/lib/utils.ts",
