@@ -25,8 +25,12 @@ import {
 
 const DataTablePaginationHost = cc<DataTablePaginationHostProps>(
   (props) => {
-    const { table, pageSizes, maxPageSize } = props;
-    const pagination = useDataTablePagination(table, pageSizes, maxPageSize, () => props.labels);
+    const pagination = useDataTablePagination(
+      props.table,
+      () => props.pageSizes,
+      () => props.maxPageSize,
+      () => props.labels,
+    );
     const labels = pagination.labels;
     const { revision } = pagination;
 
@@ -57,12 +61,12 @@ const DataTablePaginationHost = cc<DataTablePaginationHostProps>(
                   value={pagination.pageSize.value}
                   onchange={pagination.onPageSizeChange}
                 >
-                  {pageSizes.map((size) => (
+                  {props.pageSizes.map((size) => (
                     <NativeSelectOption value={String(size)}>
                       {size}
                     </NativeSelectOption>
                   ))}
-                  {maxPageSize !== undefined ? (
+                  {props.maxPageSize !== undefined ? (
                     <NativeSelectOption value={CUSTOM_PAGE_SIZE}>
                       {labels().customPageSize}
                     </NativeSelectOption>
@@ -74,10 +78,10 @@ const DataTablePaginationHost = cc<DataTablePaginationHostProps>(
                     type="number"
                     inputMode="numeric"
                     min="1"
-                    max={String(maxPageSize)}
-                    aria-label={labels().customPageSizeInput(maxPageSize ?? 0)}
+                    max={String(props.maxPageSize)}
+                    aria-label={labels().customPageSizeInput(props.maxPageSize ?? 0)}
                     class="h-8 w-20"
-                    value={String(table.store.get().pagination.pageSize)}
+                    value={String(props.table.store.get().pagination.pageSize)}
                     onchange={pagination.onCustomSizeCommit}
                     onkeydown={(event: KeyboardEvent) => {
                       if (event.key === "Enter") pagination.onCustomSizeCommit(event);

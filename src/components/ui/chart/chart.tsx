@@ -1,5 +1,7 @@
 /** Agent docs: llms.chart.txt (next to this file). */
 import { cc, type SinwanNode } from "sinwan/component";
+import { Show } from "sinwan/control-flow";
+import { computed } from "sinwan/reactivity";
 
 import { cn } from "../../../lib/utils";
 import {
@@ -25,22 +27,20 @@ export const ChartContainer = cc<ChartContainerProps>((props) => {
       style={props.style}
       oncontextmenu={props.oncontextmenu}
     >
-      <ChartStyle id={root.chartId} config={root.config} />
+      <ChartStyle id={root.chartId} config={props.config} />
       {props.children}
     </div>
   );
 });
 
-export function ChartStyle({
-  id,
-  config,
-}: {
-  id: string;
-  config: ChartConfig;
-}): SinwanNode {
-  const css = buildChartStyleCss(id, config);
-  if (!css) return null;
-  return <style>{css}</style>;
+/** The chart's color variables as a `<style>`, rebuilt when `config` changes; nothing while it defines no colors. */
+export function ChartStyle(props: { id: string; config: ChartConfig }): SinwanNode {
+  const css = computed(() => buildChartStyleCss(props.id, props.config));
+  return (
+    <Show when={Boolean(css.value)}>
+      <style>{css.value}</style>
+    </Show>
+  );
 }
 
 export const Chart = cc<ChartProps>((props) => {

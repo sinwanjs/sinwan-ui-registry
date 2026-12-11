@@ -1,7 +1,7 @@
 {
   "name": "sinwan-ui",
   "homepage": "https://sinwanjs.com",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "cli": ">=1.1.0 <2.0.0",
   "items": [
     {

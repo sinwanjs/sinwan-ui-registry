@@ -83,7 +83,7 @@ const Button = cc(function Button(props: ButtonProps) {
     onclick: _onclick,
     ...rest
   } = getRawProps(props);
-  const asChild = Boolean(props.asChild);
+  /* sinwan-snapshot */ const asChild = Boolean(props.asChild);
   const handleClick: NonNullable<
     JSX.IntrinsicElements["button"]["onclick"]
   > = (event) => {

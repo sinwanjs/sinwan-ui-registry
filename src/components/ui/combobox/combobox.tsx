@@ -213,6 +213,7 @@ function ComboboxContent({
   return (
     <>
       <Show when={!combobox.open.value} fallback={null}>
+        {/* sinwan-ignore SW101 */}
         <UiPortal container={() => closedHost}>{children}</UiPortal>
       </Show>
       <PopoverContentPrimitive

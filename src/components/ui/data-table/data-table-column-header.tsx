@@ -22,18 +22,18 @@ import {
 
 const DataTableColumnHeaderHost = cc<DataTableColumnHeaderHostProps>(
   (props) => {
-    const { column, title, class: className } = props;
+    const { column } = props;
     const header = useDataTableColumnHeader(column, () => props.labels);
     if (!header.canSort) {
       return (
-        <div class={cn("text-sm font-medium", className)} data-slot="data-table-column-title">
-          {title}
+        <div class={cn("text-sm font-medium", props.class)} data-slot="data-table-column-title">
+          {props.title}
         </div>
       );
     }
 
     return (
-      <div class={cn("flex items-center gap-2", className)}>
+      <div class={cn("flex items-center gap-2", props.class)}>
         <DropdownMenu>
           <DropdownMenuTrigger
             class={cn(
@@ -41,7 +41,7 @@ const DataTableColumnHeaderHost = cc<DataTableColumnHeaderHostProps>(
               "-ms-3 h-8 gap-1",
             )}
           >
-            <span>{title}</span>
+            <span>{props.title}</span>
             {header.sorted.value === "desc" ? (
               <Icon icon={ArrowDown} class="size-4" />
             ) : header.sorted.value === "asc" ? (

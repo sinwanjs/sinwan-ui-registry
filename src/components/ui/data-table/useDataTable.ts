@@ -525,17 +525,24 @@ export function useDataTableColumnHeader(
   };
 }
 
+/**
+ * State and actions of the pagination bar. `pageSizes` and `maxPageSize`
+ * may be values or getters (`() => props.pageSizes`); getters keep them
+ * live when the host's props change.
+ */
 export function useDataTablePagination(
   table: DataTableInstance,
-  pageSizes: readonly number[] = DEFAULT_DATA_TABLE_PAGE_SIZES,
-  maxPageSize?: number,
+  pageSizes: readonly number[] | (() => readonly number[]) = DEFAULT_DATA_TABLE_PAGE_SIZES,
+  maxPageSize?: number | (() => number | undefined),
   ownLabels?: () => DataTableLabels | undefined,
 ): DataTablePaginationReturn {
   const revision = useTableRevision(table);
   const labels = useDataTableLabels(ownLabels);
   const customChosen = signal(false);
+  const sizes = () => (typeof pageSizes === "function" ? pageSizes() : pageSizes);
+  const maxSize = () => (typeof maxPageSize === "function" ? maxPageSize() : maxPageSize);
   const currentSize = () => table.store.get().pagination.pageSize;
-  const outsideList = () => maxPageSize !== undefined && !pageSizes.includes(currentSize());
+  const outsideList = () => maxSize() !== undefined && !sizes().includes(currentSize());
   return {
     labels,
     revision,
@@ -557,9 +564,9 @@ export function useDataTablePagination(
         input.value = String(currentSize());
         return;
       }
-      const next = Math.min(size, maxPageSize ?? size);
+      const next = Math.min(size, maxSize() ?? size);
       input.value = String(next);
-      customChosen.value = !pageSizes.includes(next);
+      customChosen.value = !sizes().includes(next);
       table.setPageSize(next);
     },
     selectedText: computed(

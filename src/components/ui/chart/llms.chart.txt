@@ -9,7 +9,7 @@ Charts with Apache ECharts: pass an ECharts `option` and get a themed, auto-resi
 ## API
 
 - `ChartContainer(props: ChartContainerProps)` — `{ config: ChartConfig, id?, class?, style?, children }`: a `data-chart` box (aspect-video by default) that turns `config` into CSS variables (`--color-<key>`) and an ECharts palette for the charts inside it.
-- `ChartConfig` — `Record<key, { label?, icon?, color? } | { label?, icon?, theme: { light, dark } }>`; `THEMES` (`{ light: "", dark: ".dark" }`) are the selectors the theme colors apply under. `ChartStyle({ id, config })` renders that `<style>` (used by the container); `buildChartStyleCss(id, config)` returns the CSS string.
+- `ChartConfig` — `Record<key, { label?, icon?, color? } | { label?, icon?, theme: { light, dark } }>`; `THEMES` (`{ light: "", dark: ".dark" }`) are the selectors the theme colors apply under. `ChartStyle({ id, config })` renders that `<style>` (used by the container), rebuilds it when `config` changes and renders nothing while no item has a color; `useChartRoot(props).config` and `useChart().config` read the current `config` prop; `buildChartStyleCss(id, config)` returns the CSS string.
 - `Chart(props: ChartProps)` — the ECharts host. Each prop can be a value or a getter (`Live<T>`):
   - `option: EChartsOption | null` — reactive: a new object re-applies it (`null` clears the chart). `notMerge?`, `replaceMerge?`, `lazyUpdate?`, `silent?` → `setOption` flags (`SetOptionOpts`).
   - `renderer?: "canvas" | "svg"` (default canvas), `theme?`, `initOpts?` / `opts?` (`EChartsInitOpts`, at init only), `group?` (connect charts), `autoResize? = true` (ResizeObserver + window resize).

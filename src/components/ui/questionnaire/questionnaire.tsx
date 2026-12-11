@@ -83,12 +83,12 @@ const QuestionnaireHost = cc(function QuestionnaireHost(props: {
   render?: unknown;
   state?: unknown;
 }) {
-  const renderValue = resolve(props.render);
+  /* sinwan-snapshot */ const renderValue = resolve(props.render);
   const renderFn = typeof renderValue === "function" ? renderValue : false;
   const hosted = isSinwanElement(renderValue as SinwanNode)
     ? (renderValue as SinwanElement)
     : null;
-  const hostedClass =
+  /* sinwan-snapshot */ const hostedClass =
     hosted && typeof hosted.props.class === "string" ? hosted.props.class : undefined;
   const partClass =
     typeof props.partProps.class === "string" ? props.partProps.class : undefined;
@@ -329,7 +329,7 @@ const QuestionnaireChoices = cc(function QuestionnaireChoices(
     ...rest,
     "data-slot": "questionnaire-choices",
     "data-shortcuts": () => root.shortcuts.value ?? undefined,
-    class: cn("group/questionnaire-choices grid min-w-0 gap-2", props.class),
+    class: () => cn("group/questionnaire-choices grid min-w-0 gap-2", props.class),
   };
   if (props.render) {
     return () =>
@@ -415,7 +415,7 @@ const QuestionnaireChoice = cc(function QuestionnaireChoice(
     "data-disabled": () => flag(choice.disabled.value),
     "data-invalid": () => flag(choice.invalid.value),
     "data-shortcut": () => choice.shortcut.value ?? undefined,
-    class: cn(choiceClass, props.class),
+    class: () => cn(choiceClass, props.class),
   };
 
   if (props.render) {
@@ -438,7 +438,7 @@ const QuestionnaireInput = cc(function QuestionnaireInput(
 ) {
   const input = useQuestionnaireInput(props);
 
-  const partProps: Record<string, unknown> = {
+  /* sinwan-snapshot */ const partProps: Record<string, unknown> = {
     ...input.rest,
     id: input.id,
     "data-slot": "questionnaire-input",
@@ -456,7 +456,7 @@ const QuestionnaireInput = cc(function QuestionnaireInput(
     "data-invalid": () => flag(input.item.showInvalid.value),
     value: input.value,
     defaultValue: input.defaultValue,
-    class: cn(inputClass, props.class),
+    class: () => cn(inputClass, props.class),
     ref: input.setInput,
     onchange: input.onChange,
   };

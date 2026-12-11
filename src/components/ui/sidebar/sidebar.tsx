@@ -482,7 +482,7 @@ export const SidebarMenuButton = cc<SidebarMenuButtonProps>((props) => {
   } = getRawProps(props);
   const menu = useSidebarMenuButton(props);
 
-  const button = props.asChild ? (
+  /* sinwan-snapshot */ const button = props.asChild ? (
     <Slot
       data-slot="sidebar-menu-button"
       data-sidebar="menu-button"

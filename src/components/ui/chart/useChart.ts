@@ -114,7 +114,9 @@ export function useChartRoot(props: ChartContainerProps): ChartRootReturn {
   const instance = signal<EChartsInstance | null>(null);
 
   provide(ChartKey, {
-    config: props.config,
+    get config() {
+      return props.config;
+    },
     chartId,
     instance,
     setInstance: (chart: EChartsInstance | null) => {
@@ -124,7 +126,9 @@ export function useChartRoot(props: ChartContainerProps): ChartRootReturn {
 
   return {
     chartId,
-    config: props.config,
+    get config() {
+      return props.config;
+    },
     // Getters: the container's JSX reads the current props.
     get class() {
       return props.class;

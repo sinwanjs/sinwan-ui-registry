@@ -160,6 +160,7 @@ const NavigationMenuContent = cc(function NavigationMenuContent(
   // popover surface).
   return (
     <Show when={open.value && viewportEl.value !== null}>
+      {/* sinwan-ignore SW101 */}
       <UiPortal container={() => viewportEl.value}>
         <div
           data-slot="navigation-menu-content"

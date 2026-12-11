@@ -29,7 +29,6 @@ const VIRTUAL_CELL_CLASS =
   "flex h-full min-w-0 items-center overflow-hidden px-2 text-sm whitespace-nowrap [&:has([role=checkbox])]:pe-0";
 
 const DataTableVirtualSheet = cc<DataTableVirtualSheetProps>((props) => {
-  const { revision } = props;
   const sheet = useDataTableVirtualSheet(props);
 
   return (
@@ -52,7 +51,7 @@ const DataTableVirtualSheet = cc<DataTableVirtualSheetProps>((props) => {
                 style={sheet.headerRowStyle.value}
               >
                 <For
-                  each={(revision.value, headerGroup.headers)}
+                  each={(props.revision.value, headerGroup.headers)}
                 >
                   {(header) => (
                     <div
@@ -94,12 +93,12 @@ const DataTableVirtualSheet = cc<DataTableVirtualSheetProps>((props) => {
                   data-slot="table-row"
                   class={VIRTUAL_ROW_CLASS}
                   data-state={
-                    (revision.value, row.getIsSelected() ? "selected" : undefined)
+                    (props.revision.value, row.getIsSelected() ? "selected" : undefined)
                   }
                   style={sheet.rowStyle.value}
                 >
                   <For
-                    each={(revision.value, row.getVisibleCells())}
+                    each={(props.revision.value, row.getVisibleCells())}
                   >
                     {(cell) => (
                       <div
