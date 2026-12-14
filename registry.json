@@ -1079,14 +1079,26 @@
       "name": "sonner",
       "type": "registry:ui",
       "title": "Sonner",
-      "description": "Toast notification store and Toaster rendering under the shadcn-style sonner name.",
+      "description": "Stacked toast notifications: four styles, six positions, actions, promise tracking, pause on hover and swipe to dismiss.",
       "files": [
         {
-          "path": "src/components/ui/sonner.tsx",
+          "path": "src/components/ui/sonner/index.ts",
           "type": "registry:ui"
         },
         {
-          "path": "src/components/ui/llms.sonner.txt",
+          "path": "src/components/ui/sonner/sonner.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/sonner/store.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/sonner/useSonner.ts",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/sonner/llms.sonner.txt",
           "type": "registry:ui"
         }
       ]

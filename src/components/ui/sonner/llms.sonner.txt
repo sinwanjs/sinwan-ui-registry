@@ -1,0 +1,81 @@
+# sinwan-ui-registry — sonner
+
+> Source: src/components/ui/sonner/ (index.ts, sonner.tsx, store.ts, useSonner.ts) · Import: @/components/ui/sonner · Item: sonner (`sinwan-ui add sonner`)
+
+## Purpose
+
+Toast notifications ("Invoice sent", "Upload failed"): call `toast(...)` from anywhere (handlers, stores, after a request); one `Toaster` mounted near the root renders them as a stacked deck in a corner, typed (success, error, info, warning, loading), styled (default, solid, glass, accent), auto-dismissed, with actions, promise tracking, pause on hover and swipe to dismiss.
+
+## API
+
+- `toast(input: ToastInput): string` (public): shows a toast and returns its id. `ToastInput` is a title string or `ToastOptions`. Reusing an `id` replaces that toast in place (same slot in the stack, new timer).
+- `toast.success`, `toast.error`, `toast.info`, `toast.warning` (public): the same with a type. `toast.loading(input)` stays until it is replaced or dismissed (default duration 0). `toast.dismiss(id?)` removes one toast, or all.
+- `toast.promise(promise | () => promise, { loading, success, error }): string` (public): shows `loading`, then replaces it with `success` (a `ToastInput`, or `(value) => ToastInput`) or `error` (a `ToastInput`, or `(error: unknown) => ToastInput`). Returns the toast id. The rejection is handled, so it never becomes an unhandled rejection.
+- `ToastOptions` (public): `{ title, description?, type?: ToastType, duration? = 4000 (0 = until dismissed), id?, variant?: ToastVariant, position?: ToastPosition, action?: ToastAction, cancel?: ToastAction, progress?: boolean, dismissible? = true, class? }`. `variant`, `position` and `progress` override the Toaster for this toast. `dismissible: false` hides the close button and disables swiping. `class` is merged last (tailwind-merge), after `toastClass`.
+- `ToastAction` (public): `{ label, onClick?(event: MouseEvent) }`. Clicking `action` calls `onClick` and then dismisses, unless `onClick` called `event.preventDefault()`. Clicking `cancel` calls `onClick` and always dismisses.
+- `ToastType` (public): `"default" | "success" | "error" | "info" | "warning" | "loading"`. `ToastVariant` (public): `"default" | "solid" | "glass" | "accent"`. `ToastPosition` (public): `"top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right"`.
+- `ToastItem` (public): a toast as stored (`ToastOptions` with `id`, `type` and `duration` resolved). `ToastPromiseMessages<T>` (public): the second argument of `toast.promise`.
+- `Toaster(props: ToasterProps)` (public): `{ position? = "bottom-right", variant? = "default", expand? = false, visibleToasts? = 3, closeButton? = true, progress? = false, toastClass?, class? }`. All props are live. It portals a `section[data-slot="toaster"]` (`aria-label="Notifications"`, `class` goes here) with one fixed `ol[data-slot="toast-region"][data-position]` per position that has toasts. Each toast is an `li[data-slot="toast"]` with `data-type`, `data-variant`, `data-state` (`open`, or `closed` during its 350 ms exit), `role` (`alert` for errors, `status` otherwise), and the slots `toast-icon`, `toast-title`, `toast-description`, `toast-actions`, `toast-action`, `toast-cancel`, `toast-close`, `toast-progress`, `toast-progress-bar`. Follows the theme (`data-theme`) when a sinwan-ui-core `ThemeProvider` is present.
+- `toastVariants({ variant?, type? })` (public): the cva class builder used for each toast, exported like `buttonVariants`. Every type sets the CSS variable `--toast-tone` (primary, success, destructive, info, warning, muted-foreground). The icon badge, the accent bar and the countdown bar use it.
+
+Files: `store.ts` holds the store and the `toast` API, `useSonner.ts` the hooks and layout, `sonner.tsx` only the JSX and `toastVariants`, and `index.ts` re-exports the public API.
+
+Internal (not re-exported by `index.ts`; for the files of this folder). The hooks return computeds, not getter functions, because the compiler only makes known reactive reads live in JSX (`.value`, props). A method call such as `toaster.isExpanded(position)` would be read once:
+
+- `useToaster(props: ToasterProps): ToasterState` (internal, called by `Toaster` setup). It mirrors the store, keeps closed toasts for their exit, groups them by region, lays out each stack, pauses timers on hover or focus (a document `focusin` listener), and cleans up on unmount. `ToasterState`: the computeds `theme`, `positions`, `regions`, `layouts` (one `ToastLayout` per rendered toast), `expanded` (the set of expanded regions: all with `expand`, else the hovered or focused one) and `paused` (the hovered or focused region, or null), plus `sideOf(position)`, `enterRegion` and `leaveRegion(position)`, `markSeen(id)` (true when the id was already rendered, so a replaced toast does not slide in again), and `measure(item, height)`.
+- `useToastCard(props: ToastCardProps): ToastCardState` (internal, called by `ToastCard` setup). It measures the card on mount, then marks it entered (slide-in). `ToastCardState`: `card` (ref object), `style` (computed inline geometry), `swiping`, `dismissible` and `showProgress` (computeds), `onPointerDown`, `onPointerMove`, `onPointerEnd` (swipe of 60 px or more dismisses), `onAction` (dismisses unless `preventDefault`), `onCancel`, `onClose`.
+- `FALLBACK_LAYOUT` (the layout used if a toast has none yet). `ToastCardProps`, `ToastLayout` (`index`, `offset`, `height`, `frontHeight`, `open`, `hidden`), `ToastSide` (`"top" | "bottom"`): the card's inputs, its slot in the stack, and the edge it grows from.
+- `getToasts()`, `subscribeToasts(listener)` (returns the unsubscribe), `pauseToastTimer(id)`, `resumeToastTimer(id)` (internal, in `store.ts`, used by `useToaster`). They read the store, follow it, and pause or resume one auto-dismiss timer while keeping its remaining time.
+
+## How it works
+
+The toasts live in a module-level store: an array, timers and listeners. `toast()` updates it and notifies each mounted `Toaster`. The Toaster mirrors the store in signals. A toast that leaves the store stays rendered with `data-state="closed"` for 350 ms (its exit), then unmounts.
+
+Layout: toasts are grouped by position (`item.position ?? Toaster position`). Each card is absolutely positioned, and its geometry is an inline `style` (transform, opacity, z-index, height):
+- **Collapsed**: older toasts sit 14 px behind each other, scaled down by 5 % per step, and are clamped to the front toast's height (`data-clamped`).
+- **Expanded** (hover, keyboard focus inside the region, or `expand`): toasts are stacked with 12 px gaps, using heights measured once when each card mounts.
+- Toasts beyond `visibleToasts` are transparent and get `data-hidden`.
+- New cards slide in from the edge; a replaced toast (same id) does not slide in again.
+
+Hovering or focusing a region pauses its timers (remaining time is kept) and sets `data-paused`, which pauses the countdown bar's CSS animation. Dragging a card sideways by 60 px or more dismisses it.
+
+Boolean data attributes are written present/absent (Sinwan writes `true` as `""` and removes `false`), so style them with `data-clamped:`, `data-hidden:`, `data-swiping:`, `group-data-paused/toast-region:`, and not with `data-[x=true]:`.
+
+## Examples
+
+```tsx
+// browser (happy-dom), compiled by sinwan-compiler
+import { Toaster, toast } from "@/components/ui/sonner";
+import { mount } from "sinwan/renderer";
+import { nextTick } from "sinwan/reactivity";
+
+const root = document.createElement("div");
+document.body.appendChild(root);
+mount(() => <Toaster position="top-center" variant="glass" progress />, root);
+const id = toast.loading("Sending invoice…");
+await nextTick();
+toast.success({ id, title: "Invoice sent", description: "INV-42 to ana@example.com", action: { label: "Undo", onClick: () => toast("Invoice recalled") } });
+await nextTick();
+const items = document.querySelectorAll("[data-slot=toast]");
+console.log(items.length, items[0]?.getAttribute("data-type"), items[0]?.getAttribute("data-variant")); // 1 success glass
+toast({ title: "Saved", variant: "solid", position: "bottom-left" });
+await nextTick();
+console.log(document.querySelectorAll("[data-slot=toast-region]").length); // 2
+toast.dismiss();
+await nextTick();
+console.log(document.querySelectorAll("[data-slot=toast][data-state=open]").length); // 0 (closed toasts leave after 350 ms)
+```
+
+## Pitfalls
+
+- **Mount exactly one `Toaster`**: every mounted toaster shows every toast.
+- **The store is module state**: on a server, toasts would be shared by all requests. Call `toast()` only in the browser (event handlers, effects).
+- **Toaster props come from JSX outside a component** (for example `main.tsx` passing `position={settings.value}`): they are read once there. To change them at runtime, render the Toaster from a small `cc` component that reads the signals.
+- **`glass` is translucent on purpose** (`bg-popover/70` with a backdrop blur). Use `default`, `solid` or `accent` where the toast must hide what is behind it.
+- **`class` and `toastClass` are merged with tailwind-merge.** A class that looks like a Tailwind utility (`from-…`, `bg-…`, `shadow-…`) replaces the built-in one of the same group. That is how you override a style, but it can also remove a tint by accident.
+- **Count open toasts with `[data-state=open]`**, not `[data-slot=toast]`: a dismissed toast stays in the DOM for 350 ms while it animates out.
+- **Your copy**: this file lives in your app after `sinwan-ui add sonner`; edit it freely. To take a registry update, run `sinwan-ui diff sonner` and apply what you want (`sinwan-ui add sonner --overwrite` replaces your edits).
+
+## Related
+
+- llms.alert.txt, llms.button.txt (`buttonVariants`, the same cva pattern), node_modules/sinwan-ui-core/agents/llms.theme.txt

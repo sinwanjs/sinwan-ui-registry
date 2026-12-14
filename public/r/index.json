@@ -1,7 +1,7 @@
 {
   "name": "sinwan-ui",
   "homepage": "https://sinwanjs.com",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "cli": ">=1.1.0 <2.0.0",
   "items": [
     {
@@ -548,7 +548,7 @@
       "name": "sonner",
       "type": "registry:ui",
       "title": "Sonner",
-      "description": "Toast notification store and Toaster rendering under the shadcn-style sonner name.",
+      "description": "Stacked toast notifications: four styles, six positions, actions, promise tracking, pause on hover and swipe to dismiss.",
       "registryDependencies": [
         "icons",
         "utils"

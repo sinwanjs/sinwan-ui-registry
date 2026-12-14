@@ -35,7 +35,7 @@ const ALLOWED: Record<string, Record<string, string>> = {
     "right-0": "the handle of a drawer opened from the physical left side",
     "left-0": "the handle of a drawer opened from the physical right side",
   },
-  "sonner.tsx": {
+  "sonner/sonner.tsx": {
     "left-4": "the toaster's `position` names a physical corner (`top-left`)",
     "right-4": "the toaster's `position` names a physical corner (`top-right`)",
   },

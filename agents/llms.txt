@@ -29,7 +29,7 @@ These files describe the registry's components for coding agents. Each doc sits 
 | A sortable, filterable, paginated grid | [data-table](../src/components/ui/data-table/llms.data-table.txt) (static: [table](../src/components/ui/llms.table.txt)) |
 | Charts | [chart](../src/components/ui/chart/llms.chart.txt) |
 | App shell navigation | [sidebar](../src/components/ui/sidebar/llms.sidebar.txt), [navigation-menu](../src/components/ui/navigation-menu/llms.navigation-menu.txt), [breadcrumb](../src/components/ui/llms.breadcrumb.txt) |
-| Toast notifications | [sonner](../src/components/ui/llms.sonner.txt) |
+| Toast notifications | [sonner](../src/components/ui/sonner/llms.sonner.txt) |
 | A date picker | [calendar](../src/components/ui/calendar/llms.calendar.txt) + [popover](../src/components/ui/llms.popover.txt) |
 | A command palette (⌘K) | [command](../src/components/ui/command/llms.command.txt) |
 | RTL / Arabic layouts | [direction](../src/components/ui/llms.direction.txt) |
@@ -70,7 +70,7 @@ These files describe the registry's components for coding agents. Each doc sits 
 - [context-menu](../src/components/ui/context-menu/llms.context-menu.txt): right-click menu
 - [menubar](../src/components/ui/menubar/llms.menubar.txt): desktop-style menu bar
 - [command](../src/components/ui/command/llms.command.txt): searchable command list / palette
-- [sonner](../src/components/ui/llms.sonner.txt): toasts
+- [sonner](../src/components/ui/sonner/llms.sonner.txt): toasts
 
 ## Data display
 
