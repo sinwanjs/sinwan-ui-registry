@@ -45,6 +45,7 @@ console.log(align.value, [...root.querySelectorAll("[role=radio]")].map((r) => r
 ## Pitfalls
 
 - Give the group an `aria-label`; icon-only items need their own `aria-label`.
+- Copies added before registry 1.2.1: with `spacing={0}` each item still showed as its own rounded pill, because `toggleVariants(...)` came last in `cn()` and tailwind-merge dropped the joined classes (`rounded-none`, `px-2`). Items now put `toggleVariants(...)` first, then the joined classes, then `class`; patch older copies the same way.
 - Copies added before 2026-12-03: a dynamic `class` on `ToggleGroup` / `ToggleGroupItem` was read once at mount, and an item kept the group's `variant` / `size` from mount; `ToggleGroupItemReturn`'s `variant` … `orientation` were plain values (now computeds — add `.value` in custom parts).
 - In `single` mode a click on the selected item clears the value (`""`): guard it in `onValueChange` if one must stay selected.
 - **Your copy**: this file lives in your app after `sinwan-ui add toggle-group`; edit it freely. To take a registry update, run `sinwan-ui diff toggle-group` and apply what you want (`sinwan-ui add toggle-group --overwrite` replaces your edits).

@@ -42,16 +42,16 @@ const ToggleGroupItem = cc<ToggleGroupItemProps>((props) => {
       data-size={item.size.value ?? undefined}
       data-spacing={item.spacing.value}
       class={cn(
+        toggleVariants({
+          variant: item.variant.value,
+          size: item.size.value,
+        }),
         "shrink-0 focus:z-10 focus-visible:z-10",
         item.spacing.value === 0 &&
           "rounded-none px-2 has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-1.5 first:rounded-s-lg last:rounded-e-lg data-[variant=outline]:border-s-0 data-[variant=outline]:first:border-s",
         item.orientation.value === "vertical" &&
           item.spacing.value === 0 &&
           "first:rounded-t-lg first:rounded-s-none last:rounded-b-lg last:rounded-e-none data-[variant=outline]:border-t-0 data-[variant=outline]:border-s data-[variant=outline]:first:border-t",
-        toggleVariants({
-          variant: item.variant.value,
-          size: item.size.value,
-        }),
         props.class,
       )}
       {...item.rest}
